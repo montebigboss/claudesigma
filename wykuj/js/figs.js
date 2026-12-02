@@ -1810,6 +1810,53 @@
     });
   });
 
+  /* ---------- Dec, kolokwium 1 (percepcja) ---------- */
+
+  function pcDroga() {
+    var steps = ["siatkówka", "nerw wzrokowy", "skrzyżowanie wzrokowe", "pasmo wzrokowe", "LGN (wzgórze)", "promienistość wzrokowa", "V1 (bruzda ostrogowa)"];
+    var out = "", y = 6;
+    steps.forEach(function (s, i) {
+      out += B(70, y, 200, 26, s, null, i === 2 || i === 6 ? "bx-a" : "bx");
+      if (i < steps.length - 1) out += A(170, y + 26, 170, y + 36);
+      y += 36;
+    });
+    out += T(278, 6 + 2 * 36 + 17, ["lewe pole →", "prawa V1"], "ts", "start");
+    out += A(140, y - 10, 70, y + 18) + A(200, y - 10, 270, y + 18);
+    out += B(4, y + 18, 160, 50, "szlak brzuszny „co?”", ["V2 → V4 → IT", "płat skroniowy"], "bx-g");
+    out += B(176, y + 18, 160, 50, "szlak grzbietowy", ["V2 → V3, MT/V5", "płat ciemieniowy"], "bx-x");
+    return { w: 340, h: y + 74, body: out };
+  }
+
+  function pcDunn() {
+    var out = T(212, 14, "strategia samoregulacji", "tb");
+    out += T(130, 32, "bierna", "ts") + T(270, 32, "aktywna", "ts");
+    out += T(26, 82, ["wysoki", "próg"], "ts") + T(26, 156, ["niski", "próg"], "ts");
+    out += B(62, 40, 136, 66, "słaba rejestracja", ["nie zauważa bodźców"], "bx");
+    out += B(204, 40, 132, 66, "poszukiwanie", ["sam dostarcza wrażeń"], "bx-a");
+    out += B(62, 112, 136, 66, "wrażliwość", ["szybko przebodźcowany"], "bx-g");
+    out += B(204, 112, 132, 66, "unikanie", ["wycofuje się, rutyny"], "bx-x");
+    return { w: 340, h: 186, body: out };
+  }
+
+  function pcSmaki() {
+    var rows = [["słodki", "TAS1R2 + TAS1R3", "energia", "bx-a"], ["umami", "TAS1R1 + TAS1R3", "białko", "bx-a"], ["słony", "kanały jonowe (Na⁺)", "elektrolity", "bx-g"], ["kwaśny", "kanały jonowe (H⁺)", "zepsute, niedojrzałe", "bx-g"], ["gorzki", "receptory", "trucizny", "bx"]];
+    var out = T(50, 14, "smak", "tb") + T(160, 14, "mechanizm", "tb") + T(280, 14, "funkcja", "tb");
+    rows.forEach(function (r, i) {
+      var y = 24 + i * 34;
+      out += R(4, y, 332, 28, r[3]) + T(50, y + 18, r[0], "tb") + T(160, y + 18, r[1], "ts") + T(280, y + 18, r[2], "ts");
+    });
+    out += T(170, 24 + 5 * 34 + 12, "geny TAS1R: słodki i umami · kanały jonowe: słony i kwaśny", "ts");
+    return { w: 340, h: 24 + 5 * 34 + 20, body: out };
+  }
+
+  W.registerFigs.push(function () {
+    W.addFigs("pc-k1", {
+      droga: { n: "s6", c: ["droga-wzrokowa", "skrzyzowanie", "brzuszny", "grzbietowy"], cap: "Droga informacji wzrokowej i dwa szlaki korowe (według prezentacji o szlakach).", fn: pcDroga },
+      dunn: { n: "s8", c: ["dunn", "poszukiwanie", "nadwrazliwosc", "podwrazliwosc"], cap: "Model przetwarzania sensorycznego Winnie Dunn: próg neurologiczny × strategia samoregulacji.", fn: pcDunn },
+      smaki: { n: "s9", c: ["geny-smak", "kanaly", "f-slodki", "f-gorzki"], cap: "Pięć smaków: mechanizm odbioru i funkcja. Słodki i umami odbierają receptory z genów TAS1R, słony i kwaśny działają przez kanały jonowe.", fn: pcSmaki }
+    });
+  });
+
   /* ---------- Lektorat: angielski, kolokwium 1 ---------- */
 
   function angNs() {
