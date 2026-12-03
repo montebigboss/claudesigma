@@ -25,7 +25,8 @@
     match: "Połącz w pary",
     sort: "Przyporządkuj",
     multi: "Zaznacz wszystkie poprawne",
-    order: "Ułóż we właściwej kolejności"
+    order: "Ułóż we właściwej kolejności",
+    recall: "Odpowiedz własnymi słowami"
   };
 
   W.srcBadge = function (s, m) {
@@ -235,6 +236,43 @@
         input.classList.add(ok ? "right" : "wrong");
         var note = ok && best > 0 ? "Drobna literówka. Poprawnie: „" + ex.a[0] + "”." : null;
         return { ok: ok, correct: esc(ex.a[0]), note: note };
+      }
+    };
+  }
+
+  /* Odpowiedź własnymi słowami: po sprawdzeniu lista elementów, które padły i których brakuje.
+     keys: [["etykieta", "rdzeń1", "rdzeń2"…]]; bez rdzeni szuka samej etykiety. */
+  function recall(ex, mod, api) {
+    var root = el(
+      '<div class="recall"><textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
+        '<p class="hint">Liczą się elementy odpowiedzi (' + ex.keys.length + '), a nie dokładne sformułowania.</p><ul class="rc-list" hidden></ul></div>'
+    );
+    var ta = root.querySelector("textarea"), list = root.querySelector(".rc-list");
+    ta.addEventListener("input", api.change);
+    setTimeout(function () { ta.focus(); }, 60);
+    return {
+      el: root,
+      ready: function () {
+        return W.norm(ta.value).length > 2;
+      },
+      grade: function () {
+        ta.disabled = true;
+        var v = " " + W.norm(ta.value) + " ";
+        var hits = ex.keys.map(function (k) {
+          var stems = k.length > 1 ? k.slice(1) : [k[0]];
+          return stems.some(function (st) { return v.indexOf(W.norm(st)) >= 0; });
+        });
+        var n = hits.filter(Boolean).length, need = Math.ceil(ex.keys.length * (ex.need || 0.6));
+        list.innerHTML = ex.keys.map(function (k, i) {
+          return '<li class="' + (hits[i] ? "hit" : "miss") + '">' + W.icon(hits[i] ? "check" : "x") + esc(k[0]) + "</li>";
+        }).join("");
+        list.hidden = false;
+        var miss = ex.keys.filter(function (k, i) { return !hits[i]; }).map(function (k) { return k[0]; });
+        return {
+          ok: n >= need,
+          correct: esc(ex.model || ""),
+          note: "Elementy w twojej odpowiedzi: " + n + "/" + ex.keys.length + (miss.length ? ". Zabrakło: " + miss.join(", ") + "." : ". Komplet!")
+        };
       }
     };
   }
@@ -510,6 +548,8 @@
           return multi(ex, mod, api);
         case "order":
           return order(ex, mod, api);
+        case "recall":
+          return recall(ex, mod, api);
       }
       return choice(ex, mod, api);
     },
@@ -569,7 +609,7 @@
   /* Kolejność w lekcji: najpierw rozpoznawanie (prawda/fałsz, wybór), potem
    * dopasowywanie, na końcu przypominanie z pamięci (układanie, wpisywanie).
    * Lekcje z flagą seq idą w kolejności, w jakiej ćwiczenia stoją w module. */
-  var TIER = { tf: 0, which: 1, mcq: 1, cloze: 2, multi: 2, match: 2, sort: 3, order: 3, type: 4 };
+  var TIER = { tf: 0, which: 1, mcq: 1, cloze: 2, multi: 2, match: 2, sort: 3, order: 3, type: 4, recall: 5 };
   function ramp(list, m, seq) {
     var pos = {};
     m.exercises.forEach(function (e, i) {

@@ -1454,6 +1454,46 @@ kbd {
 .locked .chip {
   pointer-events: none;
 }
+.recall textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 14px 16px;
+  font: 500 17px/1.5 var(--f-body);
+  color: var(--ink);
+  border-radius: var(--r);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  resize: vertical;
+}
+.recall textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+.rc-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.rc-list li.hit {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rc-list li.miss {
+  background: var(--red-soft);
+  color: var(--red);
+}
 .typed input {
   width: 100%;
   min-height: 60px;
@@ -5603,7 +5643,8 @@ a.pg-off {
     match: "Połącz w pary",
     sort: "Przyporządkuj",
     multi: "Zaznacz wszystkie poprawne",
-    order: "Ułóż we właściwej kolejności"
+    order: "Ułóż we właściwej kolejności",
+    recall: "Odpowiedz własnymi słowami"
   };
 
   W.srcBadge = function (s, m) {
@@ -5813,6 +5854,43 @@ a.pg-off {
         input.classList.add(ok ? "right" : "wrong");
         var note = ok && best > 0 ? "Drobna literówka. Poprawnie: „" + ex.a[0] + "”." : null;
         return { ok: ok, correct: esc(ex.a[0]), note: note };
+      }
+    };
+  }
+
+  /* Odpowiedź własnymi słowami: po sprawdzeniu lista elementów, które padły i których brakuje.
+     keys: [["etykieta", "rdzeń1", "rdzeń2"…]]; bez rdzeni szuka samej etykiety. */
+  function recall(ex, mod, api) {
+    var root = el(
+      '<div class="recall"><textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
+        '<p class="hint">Liczą się elementy odpowiedzi (' + ex.keys.length + '), a nie dokładne sformułowania.</p><ul class="rc-list" hidden></ul></div>'
+    );
+    var ta = root.querySelector("textarea"), list = root.querySelector(".rc-list");
+    ta.addEventListener("input", api.change);
+    setTimeout(function () { ta.focus(); }, 60);
+    return {
+      el: root,
+      ready: function () {
+        return W.norm(ta.value).length > 2;
+      },
+      grade: function () {
+        ta.disabled = true;
+        var v = " " + W.norm(ta.value) + " ";
+        var hits = ex.keys.map(function (k) {
+          var stems = k.length > 1 ? k.slice(1) : [k[0]];
+          return stems.some(function (st) { return v.indexOf(W.norm(st)) >= 0; });
+        });
+        var n = hits.filter(Boolean).length, need = Math.ceil(ex.keys.length * (ex.need || 0.6));
+        list.innerHTML = ex.keys.map(function (k, i) {
+          return '<li class="' + (hits[i] ? "hit" : "miss") + '">' + W.icon(hits[i] ? "check" : "x") + esc(k[0]) + "</li>";
+        }).join("");
+        list.hidden = false;
+        var miss = ex.keys.filter(function (k, i) { return !hits[i]; }).map(function (k) { return k[0]; });
+        return {
+          ok: n >= need,
+          correct: esc(ex.model || ""),
+          note: "Elementy w twojej odpowiedzi: " + n + "/" + ex.keys.length + (miss.length ? ". Zabrakło: " + miss.join(", ") + "." : ". Komplet!")
+        };
       }
     };
   }
@@ -6088,6 +6166,8 @@ a.pg-off {
           return multi(ex, mod, api);
         case "order":
           return order(ex, mod, api);
+        case "recall":
+          return recall(ex, mod, api);
       }
       return choice(ex, mod, api);
     },
@@ -6147,7 +6227,7 @@ a.pg-off {
   /* Kolejność w lekcji: najpierw rozpoznawanie (prawda/fałsz, wybór), potem
    * dopasowywanie, na końcu przypominanie z pamięci (układanie, wpisywanie).
    * Lekcje z flagą seq idą w kolejności, w jakiej ćwiczenia stoją w module. */
-  var TIER = { tf: 0, which: 1, mcq: 1, cloze: 2, multi: 2, match: 2, sort: 3, order: 3, type: 4 };
+  var TIER = { tf: 0, which: 1, mcq: 1, cloze: 2, multi: 2, match: 2, sort: 3, order: 3, type: 4, recall: 5 };
   function ramp(list, m, seq) {
     var pos = {};
     m.exercises.forEach(function (e, i) {
@@ -22120,6 +22200,13 @@ Wykuj.registerModule({
     { id: "wech", title: "Węch", sub: "Orto i retronosowy, OTG Elsberga, efekt Prousta", icon: "cloud" },
     { id: "smak", title: "Smak", sub: "Geny, kanały jonowe, funkcje smaków", icon: "heart", table: true },
     { id: "mix", title: "Rozpoznaj w praktyce", sub: "Sytuacje z życia", icon: "dice" },
+    { id: "otw1", title: "Z pamięci: Gestalt, oko, siatkówka", sub: "Wpisz brakujące słowo, bez podpowiedzi z listy", icon: "pencil", seq: true, size: 11,
+      teach: "<p>Teraz bez wyboru odpowiedzi: <b>wpisujesz słowo sam</b>. Masz podpowiedź pierwszej litery i liczby liter. Drobne literówki są w porządku.</p>" },
+    { id: "otw2", title: "Z pamięci: barwy, szlaki, V1, zmysły", sub: "Wpisz brakujące słowo", icon: "pencil", seq: true, size: 11 },
+    { id: "opis1", title: "Odpowiedź krok po kroku: wzrok", sub: "Siatkówka, czopki i pręciki, teorie barw", icon: "chat", seq: true, size: 9,
+      teach: "<p>Każde pytanie opisowe przechodzisz w trzech krokach:</p><ol><li><b>Szkielet</b>: zaznacz, co należy do odpowiedzi.</li><li><b>Kolejność</b>: ułóż zdania odpowiedzi.</li><li><b>Własnymi słowami</b>: napisz całość. Aplikacja pokaże, które elementy padły, a których zabrakło.</li></ol><p>Pisz krótko, w punktach albo zdaniach, jak na kolokwium.</p>" },
+    { id: "opis2", title: "Odpowiedź krok po kroku: mózg", sub: "Droga wzrokowa, DF, Hubel i Wiesel", icon: "chat", seq: true, size: 9 },
+    { id: "opis3", title: "Odpowiedź krok po kroku: Gestalt i zmysły", sub: "Prawa Gestalt, węch, smak", icon: "chat", seq: true, size: 9 },
     { id: "boss", title: "Kolokwium próbne", sub: "15 pytań ze wszystkich lekcji", icon: "crown", boss: true }
   ],
 
@@ -23239,6 +23326,67 @@ Wykuj.registerModule({
       x: "Kluczowy element funkcjonalny obu receptorów.",
       w: ["Tylko umami.", "Tylko słodki.", "To smak słony."] },
     { u: "smak", t: "tf", q: "Komórki smakowe wymieniają się na nowe mniej więcej co 10 dni.", a: true, x: "Tak." },
+
+    /* ---------- pytania otwarte ---------- */
+    {"u": "otw1", "t": "type", "q": "Wrażenie to doświadczanie ___ właściwości bodźców, np. koloru czy jasności.", "a": ["prostych", "prostej"], "x": "Wrażenie = prosta cecha; spostrzeganie = złożona charakterystyka."},
+    {"u": "otw1", "t": "type", "q": "Spostrzeganie to doświadczanie ___ charakterystyki bodźców, np. konkretnych przedmiotów.", "a": ["złożonej", "zlozonej"], "x": "Spostrzeganie łączy cechy w przedmiot i nadaje mu znaczenie."},
+    {"u": "otw1", "t": "type", "q": "Twórcy psychologii postaci to Wertheimer, Köhler i ___.", "a": ["Koffka"], "x": "Max Wertheimer, Wolfgang Köhler, Kurt Koffka."},
+    {"u": "otw1", "t": "type", "q": "Motto Gestalt: całość jest czymś innym niż ___ części.", "a": ["suma", "sumą"], "x": "Przeciw atomizmowi: relacje między elementami tworzą nową jakość."},
+    {"u": "otw1", "t": "type", "q": "Całość informacji sensorycznych dostępnych człowiekowi w danej chwili to pole ___.", "a": ["percepcyjne"], "x": "Pole percepcyjne."},
+    {"u": "otw1", "t": "type", "q": "Przetwarzanie od bodźca przez analizę cech do interpretacji to proces ___.", "a": ["oddolny", "bottom-up"], "x": "Bottom-up = oddolny; top-down = odgórny."},
+    {"u": "otw1", "t": "type", "q": "Zdolność oka do załamywania promieni świetlnych to ___.", "a": ["refrakcja"], "x": "Załamują: rogówka, ciecz wodnista, soczewka, ciało szkliste."},
+    {"u": "otw1", "t": "type", "q": "Zmiana kształtu soczewki, by ostro widzieć z bliska i z daleka, to ___.", "a": ["akomodacja"], "x": "Blisko: mięsień rzęskowy się kurczy, soczewka grubieje."},
+    {"u": "otw1", "t": "type", "q": "Obraz na siatkówce jest sferyczny, pomniejszony i ___.", "a": ["odwrócony"], "x": "Trzy cechy obrazu na siatkówce."},
+    {"u": "otw1", "t": "type", "q": "Widzenie nocne, oparte na pręcikach, to widzenie ___.", "a": ["skotopowe"], "x": "Dzienne: fotopowe; zmierzchowe: mezopowe."},
+    {"u": "otw1", "t": "type", "q": "O zmierzchu czerwone róże ciemnieją, a zielone liście jaśnieją: to efekt ___.", "a": ["Purkinjego", "Purkinje"], "x": "Pręciki przejmują od czopków."},
+    {"u": "otw1", "t": "type", "q": "W dołku środkowym znajdują się wyłącznie ___.", "a": ["czopki"], "x": "Ok. 200 tys. na mm²."},
+    {"u": "otw1", "t": "type", "q": "Pobudzony obszar siatkówki hamuje sąsiednie: to hamowanie ___.", "a": ["oboczne"], "x": "Odpowiadają za nie komórki horyzontalne; wzmacnia kontrast."},
+    {"u": "otw1", "t": "type", "q": "Komórki amakrynowe mają tylko ___, więc przesyłają sygnał w obie strony.", "a": ["dendryty"], "x": "Łącznik między komórkami dwubiegunowymi a zwojowymi."},
+    {"u": "otw1", "t": "type", "q": "Komórki zwojowe od czerwieni, zieleni i kształtów, przy plamce, to komórki ___.", "a": ["karłowate", "karlowate"], "x": "Drobnokomórkowe; 80% aksonów nerwu."},
+    {"u": "otw1", "t": "type", "q": "Duże i szybkie komórki zwojowe od ruchu i kontrastu to komórki ___.", "a": ["parasolowe"], "x": "Wielkokomórkowe."},
+    {"u": "otw2", "t": "type", "q": "Teoria geonów to teoria ___.", "a": ["Biedermana", "Biederman"], "x": "Irving Biederman: 36 geonów."},
+    {"u": "otw2", "t": "type", "q": "U Marra po szkicu pierwotnym 2D jest szkic ___ D, a na końcu model 3D.", "a": ["2,5", "2 i pol", "2½", "2.5", "dwa i pol"], "x": "2D → 2½D → 3D."},
+    {"u": "otw2", "t": "type", "q": "Teoria trichromatyczna to teoria Younga i ___.", "a": ["Helmholtza", "Helmholtz"], "x": "Proporcje pobudzeń czopków S, M, L."},
+    {"u": "otw2", "t": "type", "q": "Teoria przeciwstawnych procesów (pary barw, powidoki) to teoria ___.", "a": ["Heringa", "Hering"], "x": "Czerwony–zielony, żółty–niebieski, biały–czarny."},
+    {"u": "otw2", "t": "type", "q": "Obie teorie barw połączył Elias ___.", "a": ["Müller", "Muller", "Mullera"], "x": "Trzy sfery: siatkówka, komórki zwojowe i LGN, kora."},
+    {"u": "otw2", "t": "type", "q": "Geny widzenia czerwieni i zieleni leżą na chromosomie ___.", "a": ["X"], "x": "Mężczyzna ma jeden X, więc częściej choruje.", "strict": true},
+    {"u": "otw2", "t": "type", "q": "Najczęstszy rodzaj daltonizmu (brak czopków „zielonych”) to ___.", "a": ["deuteranopia"], "x": "Daltonizm właściwy."},
+    {"u": "otw2", "t": "type", "q": "Kora V1 leży w bruździe ___.", "a": ["ostrogowej"], "x": "Płat potyliczny, pole 17."},
+    {"u": "otw2", "t": "type", "q": "Sąsiednie punkty siatkówki trafiają do sąsiednich obszarów V1: to ___.", "a": ["retinotopia"], "x": "Cechy: powiększenie korowe, nieliniowość, organizacja przestrzenna."},
+    {"u": "otw2", "t": "type", "q": "Szlak brzuszny biegnie z płata potylicznego do płata ___.", "a": ["skroniowego"], "x": "Droga „co?”."},
+    {"u": "otw2", "t": "type", "q": "Szlak grzbietowy biegnie z płata potylicznego do płata ___.", "a": ["ciemieniowego"], "x": "Droga „gdzie?” / „jak?”."},
+    {"u": "otw2", "t": "type", "q": "Pacjentka DF uległa zatruciu ___ węgla.", "a": ["tlenkiem"], "x": "Uszkodzony szlak brzuszny."},
+    {"u": "otw2", "t": "type", "q": "Pacjent z uszkodzoną V1 twierdzi, że nie widzi, a reaguje poprawnie: to ___.", "a": ["ślepowidzenie", "slepowidzenie"], "x": "Działa podkorowy szlak wzrokowy."},
+    {"u": "otw2", "t": "type", "q": "Kora somatosensoryczna leży w płacie ___.", "a": ["ciemieniowym"], "x": "S1 pierwotna, S2 wtórna."},
+    {"u": "otw2", "t": "type", "q": "W modelu OTG Elsberga litera T oznacza nerw ___.", "a": ["trójdzielny", "trojdzielny"], "x": "O węchowy, T trójdzielny, G smakowy."},
+    {"u": "otw2", "t": "type", "q": "Słodki i umami odbierają receptory z genów TAS1R, a słony i kwaśny kanały ___.", "a": ["jonowe"], "x": "Na⁺ i H⁺."},
+    {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz komórki siatkówki”?", "a": ["horyzontalne: hamowanie oboczne, kontrast", "dwubiegunowe: ON i OFF", "amakrynowe: tylko dendryty, sygnał w obie strony", "zwojowe: aksony tworzą nerw wzrokowy"], "o": ["parasolowe: leżą w korze V1", "horyzontalne: wytwarzają barwnik wzrokowy"], "w": ["Parasolowe to komórki zwojowe siatkówki.", "Barwnik jest w fotoreceptorach."], "x": "Pięć typów: fotoreceptory, H, B, A, G."},
+    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o komórkach siatkówki.", "a": ["Fotoreceptory zamieniają światło na impuls nerwowy (transdukcja).", "Komórki horyzontalne odpowiadają za hamowanie oboczne, krawędzie i kontrast.", "Komórki dwubiegunowe dzielą się na ON i OFF.", "Komórki amakrynowe łączą B i G; mają tylko dendryty, więc przesyłają sygnał w obie strony.", "Komórki zwojowe tworzą aksonami nerw wzrokowy."], "x": "Kolejność według drogi sygnału."},
+    {"u": "opis1", "t": "recall", "q": "Własnymi słowami: opisz komórki siatkówki i hamowanie oboczne.", "keys": [["fotoreceptory / transdukcja", "fotorecept", "transdukc", "czopk", "precik"], ["horyzontalne", "horyzont"], ["hamowanie oboczne", "oboczn"], ["kontrast / krawędzie", "kontrast", "krawedz"], ["dwubiegunowe ON i OFF", "dwubiegun", " on "], ["amakrynowe", "amakryn"], ["tylko dendryty, w obie strony", "dendryt", "obie strony"], ["zwojowe tworzą nerw wzrokowy", "zwojow"]], "model": "Fotoreceptory zamieniają światło na impuls. Horyzontalne odpowiadają za hamowanie oboczne (pobudzony obszar hamuje sąsiednie), czyli kontrast i krawędzie. Dwubiegunowe są ON i OFF. Amakrynowe łączą dwubiegunowe ze zwojowymi i mają tylko dendryty, więc przesyłają sygnał w obie strony. Zwojowe tworzą nerw wzrokowy.", "x": "Tezy pkt 15–16."},
+    {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Porównaj czopki i pręciki”?", "a": ["czopki: barwy, ostrość, dzień, dołek", "pręciki: ciemność, obwód, odcienie szarości", "czopki S, M i L", "widzenie fotopowe, skotopowe, mezopowe"], "o": ["pręciki: najwięcej w dołku", "czopki: ok. 120 mln"], "w": ["W dołku są same czopki.", "120 mln to pręciki; czopków 4–6 mln."], "x": "Plus efekt Purkinjego."},
+    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o czopkach i pręcikach.", "a": ["Czopki (4–6 mln) odpowiadają za barwy i ostre widzenie centralne w dzień.", "Są trzy typy czopków: S (ok. 420 nm), M (ok. 530 nm) i L (ok. 560 nm).", "Pręciki (ok. 120 mln) leżą na obwodzie i działają w słabym świetle, w odcieniach szarości.", "Widzenie fotopowe opiera się na czopkach, skotopowe na pręcikach, a mezopowe na obu.", "O zmierzchu czerwień ciemnieje: to efekt Purkinjego."], "x": "Od czopków, przez pręciki, do rodzajów widzenia."},
+    {"u": "opis1", "t": "recall", "q": "Własnymi słowami: porównaj czopki i pręciki oraz rodzaje widzenia.", "keys": [["czopki: barwy / ostrość", "barw", "ostr"], ["czopki w dołku / centralnie", "dolk", "dolek", "central", "plamk"], ["typy S, M, L", "s m l", "sml", "krotkofal", " s "], ["pręciki: ciemność / słabe światło", "ciemn", "slab", "noc"], ["pręciki na obwodzie", "obwod", "peryfer"], ["fotopowe", "fotopow"], ["skotopowe", "skotopow"], ["mezopowe / zmierzch", "mezopow", "zmierzch"]], "model": "Czopki (4–6 mln) dają barwy i ostre widzenie centralne, najwięcej w dołku; typy S, M, L. Pręciki (120 mln) leżą na obwodzie, działają w ciemności, widzą w szarości. Widzenie fotopowe (dzień, czopki), skotopowe (noc, pręciki), mezopowe (zmierzch, oba). Efekt Purkinjego: o zmierzchu czerwień ciemnieje.", "x": "Tezy pkt 11–12."},
+    {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Porównaj teorie widzenia barw”?", "a": ["Young i Helmholtz: trzy typy czopków", "Hering: pary przeciwstawne", "Hering wyjaśnia powidoki", "Müller łączy obie teorie"], "o": ["Hering: trzy typy czopków", "Müller: tablice do badania daltonizmu"], "w": ["To Young i Helmholtz.", "To Ishihara."], "x": "Dwuetapowe widzenie barw."},
+    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o teoriach barw.", "a": ["Teoria trichromatyczna Younga i Helmholtza: barwa to proporcja pobudzeń czopków S, M i L.", "Teoria Heringa: barwy działają w parach czerwony–zielony, żółty–niebieski, biały–czarny.", "Hering wyjaśnia powidoki, których nie tłumaczy teoria trichromatyczna.", "Müller połączył obie: siatkówka działa trichromatycznie, komórki zwojowe i LGN według Heringa, a dalej działa kora."], "x": "Od Helmholtza do Müllera."},
+    {"u": "opis1", "t": "recall", "q": "Własnymi słowami: porównaj teorie widzenia barw.", "keys": [["Young i Helmholtz", "helmholtz", "young"], ["trzy typy czopków / S, M, L", "trzy", "czopk"], ["Hering", "hering"], ["pary przeciwstawne", "przeciw", "par"], ["powidoki", "powidok"], ["Müller łączy obie", "muller", "polacz", "laczy"], ["siatkówka vs dalsze etapy", "siatkow", "lgn", "zwojow"]], "model": "Young i Helmholtz: barwa to proporcja pobudzeń trzech czopków (S, M, L). Hering: pary przeciwstawne (czerwony–zielony, żółty–niebieski, biały–czarny); wyjaśnia powidoki. Müller połączył obie: siatkówka – trichromatycznie, komórki zwojowe i LGN – według Heringa, trzecia sfera to kora (V1, V2, V4).", "x": "Tezy pkt 19."},
+    {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz drogę informacji wzrokowej”?", "a": ["nerw wzrokowy i skrzyżowanie wzrokowe", "pasmo wzrokowe i LGN", "promienistość wzrokowa i V1", "lewe pole widzenia trafia do prawej V1"], "o": ["LGN leży w płacie potylicznym", "każde oko trafia tylko do swojej półkuli"], "w": ["LGN jest we wzgórzu.", "Liczy się pole widzenia, nie oko."], "x": "Tezy pkt 26–27."},
+    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż etapy drogi wzrokowej.", "a": ["Siatkówka", "Nerw wzrokowy", "Skrzyżowanie wzrokowe", "Pasmo wzrokowe", "LGN", "Promienistość wzrokowa", "V1"], "x": "Potem szlak brzuszny i grzbietowy."},
+    {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz drogę informacji wzrokowej i skrzyżowanie wzrokowe.", "keys": [["siatkówka", "siatkow"], ["nerw wzrokowy", "nerw"], ["skrzyżowanie wzrokowe", "skrzyzow"], ["pasmo wzrokowe", "pasmo"], ["LGN / ciało kolankowate", "lgn", "kolankow"], ["promienistość", "promienist"], ["V1", "v1", "kora wzrok"], ["lewe pole → prawa półkula", "praw"]], "model": "Siatkówka → nerw wzrokowy → skrzyżowanie wzrokowe → pasmo wzrokowe → LGN (wzgórze) → promienistość wzrokowa → V1. Na skrzyżowaniu część włókien przechodzi na drugą stronę, więc lewa połowa pola widzenia obu oczu trafia do prawej V1, a prawa do lewej.", "x": "Tezy pkt 26–27."},
+    {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz przypadek pacjentki DF”?", "a": ["zatrucie tlenkiem węgla", "uszkodzony szlak brzuszny, sprawny grzbietowy", "nie określiła kąta szczeliny, ale włożyła kartę", "sięgając, dopasowywała rozstaw palców do klocka"], "o": ["uszkodzony szlak grzbietowy", "nie potrafiła chwycić przedmiotów"], "w": ["Odwrotnie: grzbietowy był sprawny.", "Chwytała bezbłędnie."], "x": "Wniosek: percepcja i działanie to osobne szlaki."},
+    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o DF.", "a": ["DF uległa zatruciu tlenkiem węgla i rozwinęła się u niej agnozja wzrokowa.", "Uszkodzony był szlak brzuszny, a grzbietowy pozostał sprawny.", "Nie potrafiła określić kąta szczeliny, ale poprawnie wkładała w nią kartę.", "Pokazując szerokość klocka palcami, zgadywała, a sięgając po niego, dopasowywała rozstaw palców.", "Wniosek: rozpoznawanie (brzuszny) i kontrola działania (grzbietowy) to osobne szlaki."], "x": "Przyczyna → uszkodzenie → badania → wniosek."},
+    {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz przypadek pacjentki DF (co się stało, jak ją badano, wnioski).", "keys": [["tlenek węgla / czad", "tlen", "czad"], ["agnozja wzrokowa", "agnoz"], ["uszkodzony szlak brzuszny", "brzuszn"], ["sprawny szlak grzbietowy", "grzbietow"], ["zadanie ze szczeliną", "szczelin"], ["zadanie z klockiem / chwyt", "klock", "chwyt", "palc"], ["wniosek: percepcja vs działanie", "percepc", "dzialan", "osobn"]], "model": "DF po zatruciu tlenkiem węgla miała agnozję wzrokową: uszkodzony szlak brzuszny, sprawny grzbietowy. Nie potrafiła określić kąta szczeliny, ale wkładała w nią kartę. Pokazując palcami szerokość klocka, zgadywała, a sięgając po niego, dopasowywała rozstaw palców. Wniosek: percepcja i kontrola działania to osobne szlaki (Goodale i Milner).", "x": "Tezy pkt 28."},
+    {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz eksperyment Hubla i Wiesla”?", "a": ["kot w znieczuleniu, mikroelektroda w V1", "plamki światła nie dawały reakcji", "cień krawędzi przezrocza pobudził neuron", "komórki proste, złożone i hiperzłożone"], "o": ["badali makaki radioaktywną glukozą", "neurony reagowały najsilniej na plamki światła"], "w": ["To Tootell.", "Plamki nie dawały reakcji."], "x": "Nobel 1981."},
+    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o Hublu i Wieslu.", "a": ["Kotu w znieczuleniu wprowadzono mikroelektrodę do kory V1.", "Oświetlanie siatkówki plamkami światła nie dawało reakcji.", "Gdy pojawił się cień krawędzi przezrocza, neuron zaczął silnie reagować.", "Neurony V1 są wybiórcze względem orientacji krawędzi.", "Wyróżnili komórki proste, złożone i hiperzłożone, a V1 opisali jako hiperkolumny."], "x": "Metoda → przełom → wnioski."},
+    {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz eksperyment Hubla i Wiesla i jego wnioski.", "keys": [["kot", "kot"], ["mikroelektroda w V1", "elektrod"], ["plamki światła bez reakcji", "plamk"], ["krawędź / cień przezrocza", "krawedz", "cien"], ["orientacja / nachylenie", "orientac", "nachyl", "kat"], ["komórki proste", "prost"], ["złożone i hiperzłożone", "zlozon"], ["hiperkolumna / kolumny", "kolumn"]], "model": "Kot w znieczuleniu, mikroelektroda w V1. Plamki światła nie dawały reakcji; przełom dał cień krawędzi przezrocza. Neurony V1 reagują na krawędź o określonej orientacji. Komórki proste (orientacja + miejsce), złożone (kąt gdziekolwiek, ruch), hiperzłożone (długość, narożniki). Hiperkolumna: kolumny orientacji, dominacji ocznej i plamki. Nobel 1981.", "x": "Tezy V1 pkt 6–8."},
+    {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Omów psychologię postaci”?", "a": ["Wertheimer, Köhler, Koffka", "całość jest czymś innym niż suma części", "figura i tło", "prawa: bliskość, podobieństwo, domykanie…"], "o": ["twórca: Wilhelm Wundt", "tło ma wyraźny kształt"], "w": ["Wundt to strukturalizm.", "Tło jest bezkształtne."], "x": "Tezy pkt 2–3."},
+    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o psychologii postaci.", "a": ["Twórcami psychologii postaci są Wertheimer, Köhler i Koffka.", "Motto: całość jest czymś innym niż suma części, wbrew atomizmowi.", "Pole percepcyjne to wszystkie dostępne w danej chwili dane zmysłowe.", "Figura ma kształt i wysuwa się do przodu, tło jest bezkształtne, a podział zależy od obserwatora.", "Prawa: bliskość, podobieństwo, domykanie, dobra figura, dobra kontynuacja, wspólna droga."], "x": "Twórcy → motto → pojęcia → prawa."},
+    {"u": "opis3", "t": "recall", "q": "Własnymi słowami: omów psychologię postaci (twórcy, motto, pole, figura i tło, prawa).", "keys": [["Wertheimer, Köhler, Koffka", "wertheimer", "kohler", "koffk"], ["całość ≠ suma części", "calosc", "sum"], ["pole percepcyjne", "pole"], ["figura i tło", "figur"], ["bliskość", "bliskos"], ["podobieństwo", "podobienst"], ["domykanie", "domyk"], ["wspólna droga / dobra figura / kontynuacja", "wspoln", "kontynuac", "dobra"]], "model": "Twórcy: Wertheimer, Köhler, Koffka. Motto: całość jest czymś innym niż suma części. Pole percepcyjne: wszystkie dostępne dane zmysłowe. Figura: kształt, z przodu; tło: bezkształtne; podział zależy od obserwatora. Prawa: bliskość, podobieństwo, domykanie, dobra figura, dobra kontynuacja, wspólna droga.", "x": "Tezy pkt 2–3."},
+    {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Omów węch: OTG, orto i retro, efekt Prousta”?", "a": ["O – węchowy, T – trójdzielny, G – smakowy", "ortonosowy: nosem z otoczenia", "retronosowy: z ust przez gardło do nosa", "Proust: zapach przywołuje żywe wspomnienie"], "o": ["retronosowy: nosem z otoczenia", "T – komponent termiczny"], "w": ["To ortonosowy.", "T to nerw trójdzielny."], "x": "Zagadnienia 1–3 z ogłoszenia."},
+    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o węchu.", "a": ["Elsberg wyróżnił w zapachach trzy komponenty: O (węchowy), T (nerw trójdzielny) i G (smakowy).", "Węch ortonosowy to zapach wąchany nosem z otoczenia.", "Węch retronosowy to aromat z jamy ustnej, który przez gardło dociera do nosa podczas jedzenia.", "Efekt Prousta: zapach lub smak przywołuje żywe wspomnienie z emocjami.", "Dzieje się tak, bo droga węchowa łączy się z ciałem migdałowatym i hipokampem."], "x": "OTG → orto i retro → Proust."},
+    {"u": "opis3", "t": "recall", "q": "Własnymi słowami: omów model OTG Elsberga, węch orto- i retronosowy oraz efekt Prousta.", "keys": [["O – komponent węchowy", "wech"], ["T – nerw trójdzielny", "trojdziel"], ["G – komponent smakowy", "smak"], ["ortonosowy: z otoczenia", "orto"], ["retronosowy: z ust przez gardło", "retro", "gardl"], ["Proust: wspomnienie", "proust", "wspomni"], ["emocje / pamięć (migdał, hipokamp)", "emoc", "hipokamp", "migdal", "pamiec"]], "model": "OTG Elsberga: O – właściwy zapach, T – podrażnienie nerwu trójdzielnego (pieczenie, chłód), G – smak. Ortonosowy: nosem z otoczenia; retronosowy: aromat z jamy ustnej przez gardło do nosa podczas jedzenia. Efekt Prousta: zapach przywołuje żywe wspomnienie z emocjami, bo droga węchowa łączy się z ciałem migdałowatym i hipokampem.", "x": "Zagadnienia 1–3 z ogłoszenia."},
+    {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Które smaki są uwarunkowane genetycznie, a które dotyczą kanałów jonowych? Jakie mają funkcje?”", "a": ["słodki i umami: geny TAS1R", "słony i kwaśny: kanały jonowe", "słodki – energia, umami – białko", "gorzki – ostrzeżenie przed trucizną"], "o": ["słony i kwaśny: geny TAS1R", "kwaśny – sygnał energii"], "w": ["Słony i kwaśny to kanały jonowe.", "Kwaśny ostrzega przed zepsutym."], "x": "Zagadnienia 4–5 z ogłoszenia."},
+    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o smakach.", "a": ["Słodki (TAS1R2 + TAS1R3) i umami (TAS1R1 + TAS1R3) odbierają receptory z genów TAS1R.", "Słony (jony sodu) i kwaśny (jony wodoru) działają przez kanały jonowe.", "Słodki sygnalizuje energię, a umami białko.", "Słony reguluje gospodarkę wodno-elektrolitową, a kwaśny ostrzega przed zepsutym jedzeniem.", "Gorzki ostrzega przed truciznami i ma najniższy próg."], "x": "Mechanizm → funkcje."},
+    {"u": "opis3", "t": "recall", "q": "Własnymi słowami: które smaki są uwarunkowane genetycznie, które dotyczą kanałów jonowych i jakie mają funkcje?", "keys": [["słodki i umami – geny TAS1R", "tas1r", "gen"], ["słony i kwaśny – kanały jonowe", "kanal", "jonow"], ["słodki – energia", "energ"], ["umami – białko", "bialk"], ["słony – elektrolity / sód", "elektrolit", "sod", "wodn"], ["kwaśny – zepsute / niedojrzałe", "zepsut", "niedojrz"], ["gorzki – trucizny", "trucizn", "toksy"]], "model": "Słodki (TAS1R2 + TAS1R3) i umami (TAS1R1 + TAS1R3): receptory z genów TAS1R. Słony (Na⁺) i kwaśny (H⁺): kanały jonowe. Funkcje: słodki – energia, umami – białko, słony – gospodarka wodno-elektrolitowa, kwaśny – ostrzeżenie przed zepsutym, gorzki – ostrzeżenie przed trucizną (najniższy próg).", "x": "Zagadnienia 4–5 z ogłoszenia."},
 
     /* ---------- mix ---------- */
     { u: "mix", t: "mcq", q: "Kierowca o zmierzchu nie zauważa pieszego w czerwonej kurtce. Co to wyjaśnia?",
