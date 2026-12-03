@@ -5934,7 +5934,7 @@ a.pg-off {
     var seq = [];
     var root = el('<div class="order"><ol class="ord-seq"></ol><div class="chips ord-pool"></div></div>');
     var seqEl = root.querySelector(".ord-seq"), poolEl = root.querySelector(".ord-pool");
-    function paint() {
+    function paint(silent) {
       seqEl.innerHTML = ex.a
         .map(function (_, k) {
           var it = seq[k];
@@ -5949,7 +5949,7 @@ a.pg-off {
           return '<button class="chip" data-in="' + k + '"' + (used ? " hidden" : "") + "><kbd>" + (k + 1) + "</kbd>" + esc(it.t) + "</button>";
         })
         .join("");
-      api.change();
+      if (!silent) api.change();
     }
     function put(k) {
       if (root.classList.contains("locked")) return;
@@ -5970,7 +5970,8 @@ a.pg-off {
         paint();
       }
     });
-    paint();
+    /* Pierwsze rysowanie bez api.change(): kontroler jeszcze nie istnieje. */
+    paint(true);
     return {
       el: root,
       ready: function () {
@@ -6263,12 +6264,13 @@ a.pg-off {
         (opts.unit && !opts.unit.boss && cur.u && cur.u !== opts.unit.id && !seen[cur.id] ? '<span class="src src-redo">z wcześniejszej lekcji</span>' : "") + "</div>" +
         (prompt ? '<h2 class="l-q">' + esc(prompt) + "</h2>" : "") +
         '<div class="l-ex"></div>';
+      ctrl = null;
       ctrl = W.Ex.render(cur, m, {
         change: function () {
-          btn.disabled = !ctrl.ready();
+          btn.disabled = !(ctrl && ctrl.ready());
         },
         submit: function () {
-          if (ctrl.ready()) check();
+          if (ctrl && ctrl.ready()) check();
         },
         done: function (ok) {
           check(ok);

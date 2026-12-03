@@ -364,7 +364,7 @@
     var seq = [];
     var root = el('<div class="order"><ol class="ord-seq"></ol><div class="chips ord-pool"></div></div>');
     var seqEl = root.querySelector(".ord-seq"), poolEl = root.querySelector(".ord-pool");
-    function paint() {
+    function paint(silent) {
       seqEl.innerHTML = ex.a
         .map(function (_, k) {
           var it = seq[k];
@@ -379,7 +379,7 @@
           return '<button class="chip" data-in="' + k + '"' + (used ? " hidden" : "") + "><kbd>" + (k + 1) + "</kbd>" + esc(it.t) + "</button>";
         })
         .join("");
-      api.change();
+      if (!silent) api.change();
     }
     function put(k) {
       if (root.classList.contains("locked")) return;
@@ -400,7 +400,8 @@
         paint();
       }
     });
-    paint();
+    /* Pierwsze rysowanie bez api.change(): kontroler jeszcze nie istnieje. */
+    paint(true);
     return {
       el: root,
       ready: function () {

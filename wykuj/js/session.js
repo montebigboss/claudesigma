@@ -59,12 +59,13 @@
         (opts.unit && !opts.unit.boss && cur.u && cur.u !== opts.unit.id && !seen[cur.id] ? '<span class="src src-redo">z wcześniejszej lekcji</span>' : "") + "</div>" +
         (prompt ? '<h2 class="l-q">' + esc(prompt) + "</h2>" : "") +
         '<div class="l-ex"></div>';
+      ctrl = null;
       ctrl = W.Ex.render(cur, m, {
         change: function () {
-          btn.disabled = !ctrl.ready();
+          btn.disabled = !(ctrl && ctrl.ready());
         },
         submit: function () {
-          if (ctrl.ready()) check();
+          if (ctrl && ctrl.ready()) check();
         },
         done: function (ok) {
           check(ok);
