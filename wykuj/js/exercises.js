@@ -244,8 +244,10 @@
      keys: [["etykieta", "rdzeń1", "rdzeń2"…]]; bez rdzeni szuka samej etykiety. */
   function recall(ex, mod, api) {
     var root = el(
-      '<div class="recall"><textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
-        '<p class="hint">Liczą się elementy odpowiedzi (' + ex.keys.length + '), a nie dokładne sformułowania.</p><ul class="rc-list" hidden></ul></div>'
+      '<div class="recall"><p class="hint">Napisz po jednym zdaniu o każdym elemencie (kolejność dowolna, liczy się treść, nie słowa):</p>' +
+        '<ul class="rc-plan">' + ex.keys.map(function (k) { return "<li>" + esc(k[0]) + "</li>"; }).join("") + "</ul>" +
+        '<textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
+        '<ul class="rc-list" hidden></ul></div>'
     );
     var ta = root.querySelector("textarea"), list = root.querySelector(".rc-list");
     ta.addEventListener("input", api.change);
@@ -266,7 +268,7 @@
         list.innerHTML = ex.keys.map(function (k, i) {
           return '<li class="' + (hits[i] ? "hit" : "miss") + '">' + W.icon(hits[i] ? "check" : "x") + esc(k[0]) + "</li>";
         }).join("");
-        list.hidden = false;
+        list.hidden = false; root.classList.add("done");
         var miss = ex.keys.filter(function (k, i) { return !hits[i]; }).map(function (k) { return k[0]; });
         return {
           ok: n >= need,

@@ -4829,6 +4829,29 @@ a.pg-off {
   content: "★ spoza materiałów z zajęć";
 }
 
+/* Odpowiedź własnymi słowami bez pełnego kompletu: trening, nie błąd. */
+.l-foot.soft {
+  background: var(--accent-soft);
+  border-top-color: transparent;
+}
+.l-foot.soft .fb-h {
+  color: var(--ink-2, inherit);
+}
+/* Lista elementów po sprawdzeniu nie chowa się pod stopką z wzorem. */
+.recall .rc-list:not([hidden]) {
+  margin-bottom: 45vh;
+}
+.rc-plan {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.recall .rc-list:not([hidden]) ~ .rc-plan,
+.recall.done .rc-plan {
+  display: none;
+}
+
 </style>
   </head>
   <body>
@@ -5862,8 +5885,10 @@ a.pg-off {
      keys: [["etykieta", "rdzeń1", "rdzeń2"…]]; bez rdzeni szuka samej etykiety. */
   function recall(ex, mod, api) {
     var root = el(
-      '<div class="recall"><textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
-        '<p class="hint">Liczą się elementy odpowiedzi (' + ex.keys.length + '), a nie dokładne sformułowania.</p><ul class="rc-list" hidden></ul></div>'
+      '<div class="recall"><p class="hint">Napisz po jednym zdaniu o każdym elemencie (kolejność dowolna, liczy się treść, nie słowa):</p>' +
+        '<ul class="rc-plan">' + ex.keys.map(function (k) { return "<li>" + esc(k[0]) + "</li>"; }).join("") + "</ul>" +
+        '<textarea rows="6" placeholder="Napisz odpowiedź tak, jak powiedział(a)byś ją na kolokwium…"></textarea>' +
+        '<ul class="rc-list" hidden></ul></div>'
     );
     var ta = root.querySelector("textarea"), list = root.querySelector(".rc-list");
     ta.addEventListener("input", api.change);
@@ -5884,7 +5909,7 @@ a.pg-off {
         list.innerHTML = ex.keys.map(function (k, i) {
           return '<li class="' + (hits[i] ? "hit" : "miss") + '">' + W.icon(hits[i] ? "check" : "x") + esc(k[0]) + "</li>";
         }).join("");
-        list.hidden = false;
+        list.hidden = false; root.classList.add("done");
         var miss = ex.keys.filter(function (k, i) { return !hits[i]; }).map(function (k) { return k[0]; });
         return {
           ok: n >= need,
@@ -22286,10 +22311,10 @@ Wykuj.registerModule({
     { id: "triandis", title: "Triandis: indywidualizm i kolektywizm", sub: "Razem, osobno", icon: "user", seq: true,
       teach: "<p>W kulturach <b>kolektywistycznych</b> potrzeby jednostki są <b>drugorzędne wobec grupy własnej</b> (rodzina, plemię, firma, kraj). Ludzie należą do kilku trwałych grup.</p>" +
         "<p>W kulturach <b>indywidualistycznych</b> (USA, Australia, Kanada, Europa Północna i Zachodnia) ważniejsze są cele jednostki: <b>poleganie na sobie</b>, <b>rywalizacja</b>, dystans wobec grupy. Triandis traktuje to jako <b>kontinuum</b>, a nie dwie szuflady.</p>" },
-    { id: "opis-met", title: "Odpowiedź krok po kroku: metodologia i uczenie się", sub: "Zmienne, korelacja, wzmocnienia, warunkowanie", icon: "chat", seq: true, size: 12,
-      teach: "<p>Jeśli trafi się pytanie otwarte, nie musisz pisać z głowy od zera. Każdy temat ćwiczysz w trzech krokach: <b>1. szkielet</b> (zaznacz, co należy do odpowiedzi), <b>2. kolejność</b> (ułóż gotowe zdania), <b>3. własnymi słowami</b> (napisz, a aplikacja sprawdzi, które elementy odpowiedzi trafiłeś).</p><p>Nie liczą się dokładne słowa, tylko kluczowe elementy: definicja, przykład, wynik.</p>" },
-    { id: "opis-roz", title: "Odpowiedź krok po kroku: rozwój człowieka", sub: "Harlow, Piaget, Zajonc i Markus, Langer i Rodin", icon: "chat", seq: true, size: 12 },
-    { id: "opis-os", title: "Odpowiedź krok po kroku: osobowość", sub: "Rotter, Kohlberg, Friedman i Rosenman, Triandis", icon: "chat", seq: true, size: 12 },
+    { id: "opis-met", practice: true, title: "Odpowiedź krok po kroku: metodologia i uczenie się", sub: "Zmienne, korelacja, wzmocnienia, warunkowanie", icon: "chat", seq: true, size: 12,
+      teach: "<p>Jeśli trafi się pytanie otwarte, nie musisz pisać z głowy od zera. Każdy temat ćwiczysz w trzech krokach: <b>1. szkielet</b> (zaznacz, co należy do odpowiedzi), <b>2. luka</b> (uzupełnij kluczowe słowo w zdaniu wzorcowej odpowiedzi), <b>3. własnymi słowami</b> (masz listę elementów, piszesz po zdaniu o każdym w dowolnej kolejności, a aplikacja sprawdza treść, nie słowa).</p><p>Nie liczą się dokładne słowa, tylko kluczowe elementy: definicja, przykład, wynik.</p>" },
+    { id: "opis-roz", practice: true, title: "Odpowiedź krok po kroku: rozwój człowieka", sub: "Harlow, Piaget, Zajonc i Markus, Langer i Rodin", icon: "chat", seq: true, size: 12 },
+    { id: "opis-os", practice: true, title: "Odpowiedź krok po kroku: osobowość", sub: "Rotter, Kohlberg, Friedman i Rosenman, Triandis", icon: "chat", seq: true, size: 12 },
     { id: "przeglad", title: "Przegląd: 28 badań z tez", sub: "Kto, co, jaki wynik", icon: "cards", table: true },
     { id: "mix", title: "Rozpoznaj badanie", sub: "Pytania z całego materiału", icon: "target" },
     { id: "otw", title: "Z pamięci: nazwiska i liczby", sub: "Wpisz brakujące słowo", icon: "pencil", seq: true, size: 10 },
@@ -23413,9 +23438,9 @@ Wykuj.registerModule({
       a: ["niezależna = przyczyna, którą badacz zmienia", "zależna = skutek, który mierzymy", "operacjonalizacja = pojęcie zamienione na mierzalny wskaźnik", "przykład z konkretnego badania"],
       o: ["zależna = to, co badacz celowo zmienia", "operacjonalizacja = losowy przydział do grup"],
       w: ["To niezależna.", "To randomizacja."], x: "Definicje + przykład (np. Festinger: zapłata → ocena zadań)." },
-    { u: "opis-met", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o zmiennych.",
-      a: ["Zmienna niezależna to przyczyna, którą badacz zmienia lub która różnicuje grupy.", "Zmienna zależna to skutek, który mierzymy.", "Przykład: u Festingera i Carlsmitha niezależna to zapłata (1 $ lub 20 $), a zależna to ocena nudnych zadań.", "Operacjonalizacja to zamiana pojęcia na mierzalny wskaźnik, np. agresja = liczba uderzeń lalki Bobo."],
-      x: "Definicja → definicja → przykład → operacjonalizacja." },
+    { u: "opis-met", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Zmienna niezależna to ___, którą badacz zmienia, a zależna to skutek, który mierzy.",
+      a: ["przyczyna", "wynik", "stała", "hipoteza"],
+      w: ["Wynik to zmienna zależna.", "Stała to zmienna kontrolna.", "Hipoteza to przewidywanie."], x: "Np. Festinger: zapłata (niezależna) → ocena zadań (zależna)." },
     { u: "opis-met", t: "recall", q: "Własnymi słowami: wyjaśnij zmienną niezależną, zależną i operacjonalizację. Podaj przykład.",
       keys: [["niezależna = przyczyna", "przyczyn", "zmienia", "manipul"], ["zależna = skutek / wynik", "skutek", "wynik", "mierzy"], ["operacjonalizacja", "operacjonaliz"], ["wskaźnik / mierzalne", "wskaźnik", "mierzal", "zmierz"], ["przykład z badania", "festinger", "bandur", "harlow", "langer", "np", "przykład"]],
       model: "Zmienna niezależna to przyczyna, którą badacz zmienia, np. u Festingera wysokość zapłaty (1 $ lub 20 $). Zmienna zależna to skutek, który mierzymy, np. jak badany ocenił nudne zadania. Operacjonalizacja to zamiana pojęcia teoretycznego na mierzalny wskaźnik, np. agresja = liczba uderzeń lalki Bobo.",
@@ -23425,9 +23450,9 @@ Wykuj.registerModule({
       a: ["korelacja = tylko pomiar związku dwóch zmiennych", "korelacja nie pozwala wnioskować o przyczynie", "eksperyment = manipulacja zmienną niezależną i kontrola reszty", "tylko eksperyment daje wniosek przyczynowo-skutkowy"],
       o: ["silna korelacja dowodzi przyczyny", "eksperyment nie potrzebuje grupy kontrolnej"],
       w: ["Nie: kierunek albo trzecia zmienna.", "Zwykle potrzebuje."], x: "Plus: dlaczego korelacja ≠ przyczyna." },
-    { u: "opis-met", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o korelacji i eksperymencie.",
-      a: ["W badaniu korelacyjnym tylko mierzymy dwie zmienne i sprawdzamy, czy są powiązane.", "Nie wolno z niego wnioskować o przyczynie, bo kierunek może być odwrotny albo obie zmienne zależą od trzeciej.", "W eksperymencie badacz sam zmienia zmienną niezależną i kontroluje inne czynniki, np. przez losowy przydział do grup.", "Dlatego tylko eksperyment pozwala na wniosek przyczynowo-skutkowy."],
-      x: "Korelacja → jej ograniczenie → eksperyment → wniosek." },
+    { u: "opis-met", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Z badania korelacyjnego nie wolno wnioskować o ___, bo kierunek może być odwrotny albo działa trzecia zmienna.",
+      a: ["przyczynie", "związku", "zmiennych", "wynikach"],
+      w: ["Związek właśnie wykazuje.", "Zmienne mierzy.", "Wyniki ma."], x: "Tylko eksperyment daje wniosek przyczynowo-skutkowy." },
     { u: "opis-met", t: "recall", q: "Własnymi słowami: czym różni się badanie korelacyjne od eksperymentu i kiedy można mówić o przyczynie?",
       keys: [["korelacja = pomiar związku", "związ", "powiąz", "mierzy"], ["bez manipulacji", "bez manipul", "nie zmienia", "nie manipul", "tylko mierz"], ["korelacja ≠ przyczyna", "nie wolno", "nie można", "nie wiadomo", "nie oznacza"], ["trzecia zmienna / odwrotny kierunek", "trzeci", "odwrot", "kierun"], ["eksperyment = manipulacja", "manipul", "zmienia", "celowo"], ["kontrola / losowy przydział", "kontrol", "losow"], ["wniosek przyczynowo-skutkowy", "przyczynowo", "przyczyn"]],
       model: "W badaniu korelacyjnym tylko mierzymy dwie zmienne i sprawdzamy, czy są powiązane; badacz niczego nie zmienia. Nie wolno z tego wnioskować o przyczynie, bo kierunek może być odwrotny albo obie zależą od trzeciej zmiennej. W eksperymencie badacz celowo zmienia zmienną niezależną i kontroluje inne czynniki (losowy przydział, grupa kontrolna), więc tylko eksperyment pozwala na wniosek przyczynowo-skutkowy.",
@@ -23437,9 +23462,9 @@ Wykuj.registerModule({
       a: ["wzmocnienie zwiększa częstość zachowania", "kara zmniejsza częstość zachowania", "pozytywne = coś dodajemy, negatywne = coś odbieramy", "przykład dla każdego z czterech rodzajów"],
       o: ["wzmocnienie negatywne to rodzaj kary", "kara pozytywna to nagroda"],
       w: ["Najczęstszy błąd: wzmocnienie zawsze zwiększa częstość.", "Nie: dodanie czegoś przykrego."], x: "Dwie osie: częściej/rzadziej i dodać/odebrać." },
-    { u: "opis-met", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o wzmocnieniach i karach.",
-      a: ["Wzmocnienie zwiększa częstość zachowania, a kara ją zmniejsza.", "„Pozytywne” oznacza, że coś dodajemy, a „negatywne”, że coś odbieramy.", "Wzmocnienie pozytywne to np. pochwała, a negatywne to np. ustanie pisku po zapięciu pasów.", "Kara pozytywna to np. mandat, a negatywna to np. szlaban na telefon."],
-      x: "Zasada → znaczenie plus/minus → przykłady wzmocnień → przykłady kar." },
+    { u: "opis-met", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Zapinam pas i pisk ustaje, więc częściej zapinam pas. To wzmocnienie ___.",
+      a: ["negatywne", "pozytywne", "kara negatywna", "kara pozytywna"],
+      w: ["Nic nie dodano.", "Zachowanie jest częstsze, więc to nie kara.", "Zachowanie jest częstsze, więc to nie kara."], x: "Odebrano coś przykrego → częściej." },
     { u: "opis-met", t: "recall", q: "Własnymi słowami: wyjaśnij wzmocnienie pozytywne i negatywne oraz karę pozytywną i negatywną, z przykładami.",
       keys: [["wzmocnienie = częściej", "częściej", "zwiększa", "częstsz"], ["kara = rzadziej", "rzadziej", "zmniejsza", "rzadsz"], ["pozytywne = dodanie", "dodaj", "dodani", "dodaje"], ["negatywne = odebranie", "odbier", "odebr", "zabier", "usun"], ["przykład wzmocnienia negatywnego", "pisk", "pas", "ból", "tablet", "alarm"], ["przykład kary", "mandat", "szlaban", "telefon", "kara po"]],
       model: "Wzmocnienie sprawia, że zachowanie pojawia się częściej, a kara, że rzadziej. Pozytywne znaczy, że coś dodajemy, negatywne, że coś odbieramy. Wzmocnienie pozytywne: pochwała za sprzątanie. Wzmocnienie negatywne: zapinam pas i pisk ustaje. Kara pozytywna: mandat za prędkość. Kara negatywna: szlaban na telefon za wagary.",
@@ -23449,9 +23474,9 @@ Wykuj.registerModule({
       a: ["klasyczne: bodziec zapowiada bodziec", "BB, RB, BW, RW na przykładzie Pawłowa", "instrumentalne: zachowanie → konsekwencja", "mały Albert i generalizacja jako przykład klasycznego"],
       o: ["klasyczne opiera się na nagrodach i karach", "instrumentalne dotyczy tylko odruchów"],
       w: ["To instrumentalne.", "Odruchy to klasyczne."], x: "Klasyczne: reakcje mimowolne; instrumentalne: dowolne." },
-    { u: "opis-met", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o warunkowaniu.",
-      a: ["W warunkowaniu klasycznym uczymy się, że jeden bodziec zapowiada drugi.", "U Pawłowa pokarm (BB) wywoływał ślinę (RB), a metronom po skojarzeniach stał się BW i sam wywoływał ślinę (RW).", "Watson i Rayner tak wywołali u małego Alberta strach przed szczurem, który uogólnił się na futro i królika.", "W warunkowaniu instrumentalnym uczymy się, że zachowanie ma konsekwencję: wzmocnienie lub karę."],
-      x: "Klasyczne → Pawłow → Albert → instrumentalne." },
+    { u: "opis-met", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: U Pawłowa metronom po skojarzeniach z pokarmem stał się bodźcem ___ i sam wywoływał ślinę.",
+      a: ["warunkowym", "bezwarunkowym", "neutralnym", "wzmacniającym"],
+      w: ["Bezwarunkowy to pokarm.", "Był neutralny przed warunkowaniem.", "To pojęcie z instrumentalnego."], x: "BW → RW." },
     { u: "opis-met", t: "recall", q: "Własnymi słowami: porównaj warunkowanie klasyczne i instrumentalne, z przykładami badań.",
       keys: [["klasyczne: skojarzenie bodźców", "bodziec", "bodźc", "skojarz"], ["Pawłow", "pawłow", "pies", "metronom", "dzwon"], ["BB/RB/BW/RW", "bezwarunk", "warunkow", "bb", "bw"], ["mały Albert", "albert", "szczur"], ["generalizacja", "generaliz", "uogóln"], ["instrumentalne: konsekwencja", "konsekwenc", "nagrod", "wzmocn", "kar"]],
       model: "W warunkowaniu klasycznym uczymy się, że bodziec zapowiada inny bodziec. U Pawłowa pokarm (BB) wywołuje ślinę (RB); metronom po skojarzeniach staje się BW i sam wywołuje ślinę (RW). Watson i Rayner tak wywołali u małego Alberta strach przed szczurem, który się zgeneralizował na królika i futro. W warunkowaniu instrumentalnym (Skinner) uczymy się, że zachowanie ma konsekwencje: wzmocnienie zwiększa jego częstość, kara zmniejsza.",
@@ -23462,9 +23487,9 @@ Wykuj.registerModule({
       a: ["rezusy i dwie matki zastępcze: druciana i szmaciana", "część małp karmiła matka druciana", "małpy przebywały przy szmacianej i uciekały do niej w strachu", "wniosek: kojący dotyk ważniejszy niż karmienie"],
       o: ["małpy wolały matkę, która karmiła", "szmaciana matka była zimna"],
       w: ["Odwrotnie.", "Obie były ciepłe."], x: "Plus bezpieczna baza w nowym pokoju." },
-    { u: "opis-roz", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Harlowie.",
-      a: ["Harlow dał młodym rezusom dwie zastępcze matki: drucianą i szmacianą z frotte.", "Część małp karmiła matka druciana, część szmaciana.", "Wszystkie małpy spędzały najwięcej czasu przy szmacianej, uciekały do niej w strachu i traktowały ją jak bezpieczną bazę.", "Wniosek: przywiązanie buduje kojący dotyk, a nie karmienie, wbrew behawiorystom."],
-      x: "Metoda → grupy → wyniki → wniosek." },
+    { u: "opis-roz", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Małpki spędzały najwięcej czasu przy matce ___, nawet jeśli karmiła je ta druga.",
+      a: ["szmacianej", "drucianej", "karmiącej", "prawdziwej"],
+      w: ["Odwrotnie.", "Karmienie nie decydowało.", "Prawdziwych matek nie było."], x: "Wniosek: kojący dotyk ważniejszy niż karmienie." },
     { u: "opis-roz", t: "recall", q: "Własnymi słowami: opisz badanie Harlowa i jego wniosek.",
       keys: [["rezusy / małpy", "małp", "rezus"], ["matka druciana", "drucian", "drut"], ["matka szmaciana / frotte", "szmacian", "frotte", "miękk"], ["karmienie nie decydowało", "karmi", "mleko", "butel"], ["strach / bezpieczna baza", "strach", "bał", "bezpieczn", "baz", "ucieka"], ["kojący dotyk", "dotyk", "kontakt"]],
       model: "Harlow dał małym rezusom dwie zastępcze matki: drucianą i szmacianą (z frotte); obie były ciepłe i mogły karmić. Część małp karmiła matka druciana, a mimo to wszystkie spędzały prawie cały dzień przy szmacianej, uciekały do niej, gdy się bały, i w nowym pokoju traktowały ją jak bezpieczną bazę. Wniosek: przywiązanie buduje kojący dotyk, a nie karmienie.",
@@ -23474,9 +23499,9 @@ Wykuj.registerModule({
       a: ["stałość przedmiotu = przedmiot istnieje, choć go nie widać", "obserwacja własnych dzieci i chowanie zabawek", "okres sensoryczno-motoryczny, stadia", "błąd A-nie-B i niewidoczne przemieszczenia"],
       o: ["badanie 300 dzieci testem inteligencji", "stałość przedmiotu pojawia się po 7. roku życia"],
       w: ["Własne troje dzieci.", "0–2 lata."], x: "Plus krytyka Baillargeon." },
-    { u: "opis-roz", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Piagecie.",
-      a: ["Stałość przedmiotu to rozumienie, że przedmiot istnieje, gdy go nie widać.", "Piaget badał ją, chowając zabawki przed własnymi dziećmi.", "Rozwija się w okresie sensoryczno-motorycznym: najpierw dziecko szuka przedmiotu częściowo ukrytego, potem całkiem schowanego, ale popełnia błąd A-nie-B.", "Pełna stałość pojawia się ok. 18–24 miesięcy, gdy dziecko szuka po niewidocznym przemieszczeniu."],
-      x: "Definicja → metoda → stadia → pełna stałość." },
+    { u: "opis-roz", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Dziecko szuka zabawki tam, gdzie znalazło ją wcześniej, choć widziało, że schowano ją gdzie indziej. To błąd ___.",
+      a: ["A-nie-B", "egocentryzmu", "animizmu", "zachowania"],
+      w: ["To okres przedoperacyjny.", "To okres przedoperacyjny.", "To operacje konkretne."], x: "Stadium 4 (10–12 mies.)." },
     { u: "opis-roz", t: "recall", q: "Własnymi słowami: czym jest stałość przedmiotu i jak badał ją Piaget?",
       keys: [["definicja: istnieje, choć niewidoczny", "nie widzi", "niewidocz", "istnieje", "nie widać"], ["własne dzieci", "własn", "swoje dzieci", "swoich dzieci", "jacqueline", "laurent", "lucienne"], ["chowanie zabawek", "chow", "ukry", "zabawk"], ["okres sensoryczno-motoryczny", "sensoryczno", "motorycz", "0-2", "0–2"], ["błąd A-nie-B", "a-nie-b", "a nie b"], ["pełna stałość 18–24 mies.", "18", "24", "niewidoczne przemieszcz", "reprezentac"]],
       model: "Stałość przedmiotu to rozumienie, że przedmiot istnieje, nawet gdy go nie widać. Piaget badał ją, chowając zabawki przed własnymi dziećmi (Lucienne, Jacqueline, Laurent). Rozwija się w okresie sensoryczno-motorycznym (0–2 lata): dziecko najpierw szuka przedmiotu częściowo ukrytego, potem całkiem schowanego, ale popełnia błąd A-nie-B. Pełna stałość pojawia się ok. 18–24 miesięcy, gdy szuka po niewidocznym przemieszczeniu.",
@@ -23486,9 +23511,9 @@ Wykuj.registerModule({
       a: ["dane holenderskie: niższe wyniki w dużych rodzinach i u później urodzonych", "klimat intelektualny = średnia członków rodziny", "każde nowe dziecko obniża średnią", "jedynak i najmłodszy: brak roli nauczyciela"],
       o: ["Zajonc i Markus sami przebadali 350 000 osób", "jedynak wypada najlepiej, zgodnie z modelem"],
       w: ["Użyli cudzych danych.", "To anomalia modelu."], x: "Plus krytyka: różnice ok. 5 pkt." },
-    { u: "opis-roz", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Zajoncu i Markusie.",
-      a: ["Holenderskie dane pokazały, że im większa rodzina i im później urodzone dziecko, tym niższy wynik testu inteligencji.", "Zajonc i Markus wyjaśnili to modelem łączenia się strumieni: klimat intelektualny to średnia członków rodziny.", "Dorosły ma 100, noworodek 0, więc każde kolejne dziecko obniża średnią.", "Gorsze wyniki jedynaków i najmłodszych wyjaśnili tym, że nie uczą młodszego rodzeństwa."],
-      x: "Fakt → model → mechanizm → anomalie." },
+    { u: "opis-roz", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Według modelu łączenia się strumieni klimat intelektualny rodziny to ___ jej członków.",
+      a: ["średnia", "suma", "najwyższy wynik", "wynik matki"],
+      w: ["Wtedy duże rodziny miałyby najwyższy klimat.", "Nie.", "Nie."], x: "Dorosły 100, noworodek 0 → każde dziecko obniża średnią." },
     { u: "opis-roz", t: "recall", q: "Własnymi słowami: wyjaśnij, jak Zajonc i Markus łączą kolejność urodzenia z rozwojem intelektualnym.",
       keys: [["dane holenderskie / Raven", "holend", "raven", "belmont"], ["później urodzone / większa rodzina gorzej", "później", "większ", "kolejn"], ["model łączenia się strumieni", "strumien", "strumień"], ["średnia rodziny", "średni", "klimat"], ["noworodek 0 obniża", "noworod", "obniż", "zero", " 0"], ["jedynak / rola nauczyciela", "jedynak", "nauczyciel", "uczy"]],
       model: "Dane z Holandii (Belmont i Marolla, test matryc Ravena) pokazały, że im większa rodzina i im później urodzone dziecko, tym niższe wyniki. Zajonc i Markus stworzyli model łączenia się strumieni: klimat intelektualny rodziny to średnia jej członków (dorosły 100, noworodek 0), więc każde kolejne dziecko obniża średnią. Słabsze wyniki jedynaków i najmłodszych wyjaśnili tym, że nie pełnią roli nauczyciela młodszego rodzeństwa.",
@@ -23498,9 +23523,9 @@ Wykuj.registerModule({
       a: ["dom opieki, dwie grupy na dwóch piętrach", "grupa eksperymentalna: wybór i odpowiedzialność (roślina, film)", "grupa porównawcza: personel decyduje za nich", "wynik: szczęśliwsi, aktywniejsi, mniej zgonów"],
       o: ["grupa eksperymentalna dostała lepsze jedzenie", "obie grupy wybierały rośliny"],
       w: ["Nie.", "Porównawcza dostała wręczone rośliny."], x: "93% vs 21%; 15% vs 30%." },
-    { u: "opis-roz", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Langer i Rodin.",
-      a: ["Langer i Rodin badały mieszkańców domu opieki Arden House.", "Mieszkańcy jednego piętra usłyszeli, że sami decydują o swoim życiu, i sami wybrali roślinę oraz wieczór filmowy.", "Mieszkańcy drugiego piętra usłyszeli, że personel zrobi wszystko za nich.", "Grupa z większym wpływem była szczęśliwsza i aktywniejsza, a po 18 miesiącach zmarło w niej o połowę mniej osób."],
-      x: "Miejsce → grupa eksperymentalna → porównawcza → wynik." },
+    { u: "opis-roz", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Mieszkańcy z grupy eksperymentalnej sami wybrali ___ i się nią opiekowali.",
+      a: ["roślinę", "pokój", "lekarza", "posiłki"],
+      w: ["Nie.", "Nie.", "Nie."], x: "Plus wybór wieczoru filmowego." },
     { u: "opis-roz", t: "recall", q: "Własnymi słowami: opisz badanie Langer i Rodin i jego wynik.",
       keys: [["dom opieki / seniorzy", "dom opieki", "senior", "starsz", "arden"], ["wybór / odpowiedzialność", "wybór", "wybier", "decyd", "odpowiedzial"], ["roślina", "rośl", "kwiat"], ["grupa porównawcza: personel za nich", "personel", "porówn", "kontrol"], ["szczęśliwsi / aktywniejsi", "szczęśl", "aktyw", "zadowol", "lepiej"], ["mniej zgonów", "zmarł", "zgon", "śmier", "15", "30"]],
       model: "Langer i Rodin badały seniorów w domu opieki Arden House. Mieszkańcom jednego piętra powiedziano, że sami decydują o swoim życiu; sami wybrali roślinę, dbali o nią i wybrali wieczór filmowy. Drugiemu piętru powiedziano, że personel zrobi wszystko za nich. Grupa z większym poczuciem kontroli była szczęśliwsza i aktywniejsza (poprawa 93% vs 21%), a po 18 miesiącach zmarło w niej 15% wobec 30% w grupie porównawczej.",
@@ -23511,9 +23536,9 @@ Wykuj.registerModule({
       a: ["wewnętrzne: skutki zależą ode mnie", "zewnętrzne: skutki zależą od losu i innych", "Skala I-E: pary stwierdzeń, wymuszony wybór", "przykładowe wyniki: hazard, palenie, konformizm"],
       o: ["wewnętrzni częściej ulegają perswazji", "skala I-E to pytania otwarte"],
       w: ["Odwrotnie.", "Pary stwierdzeń."], x: "Plus źródła: kultura, status, wychowanie." },
-    { u: "opis-os", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Rotterze.",
-      a: ["Umiejscowienie kontroli to przekonanie, od czego zależą skutki naszych działań.", "Osoby wewnętrzne uważają, że zależą od nich samych, a zewnętrzne, że od losu, szczęścia lub innych.", "Rotter mierzył to Skalą I-E: z każdej pary stwierdzeń badany wybiera jedno.", "Wewnętrzni stawiają ostrożniejsze zakłady, częściej rzucają palenie i mniej ulegają większości."],
-      x: "Definicja → dwa bieguny → pomiar → wyniki." },
+    { u: "opis-os", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Osoba z ___ umiejscowieniem kontroli uważa, że jej sukcesy zależą od jej własnego wysiłku.",
+      a: ["wewnętrznym", "zewnętrznym", "losowym", "społecznym"],
+      w: ["Zewnętrzne: los, szczęście, inni.", "Nie ma takiego.", "Nie ma takiego."], x: "Mierzone Skalą I-E." },
     { u: "opis-os", t: "recall", q: "Własnymi słowami: wyjaśnij umiejscowienie kontroli i jak mierzył je Rotter.",
       keys: [["wewnętrzne: ode mnie", "wewnętrzn", "ode mnie", "od siebie"], ["zewnętrzne: los / inni", "zewnętrzn", "los", "szczęśc", "przypad"], ["Skala I-E", "i-e", "skal"], ["pary / wymuszony wybór", "par", "wybier", "jedno"], ["wyniki: hazard / palenie / konformizm", "hazard", "zakład", "pal", "konformi", "polity"]],
       model: "Umiejscowienie kontroli to uogólnione przekonanie, od czego zależą skutki naszych działań. Wewnętrzne: od mnie, mojego wysiłku. Zewnętrzne: od losu, szczęścia, innych ludzi. Rotter mierzył je Skalą I-E: z każdej pary stwierdzeń badany wybiera jedno (plus pozycje buforowe). Osoby wewnętrzne stawiają ostrożniejsze zakłady, częściej rzucają palenie, są aktywniejsze politycznie i mniej konformistyczne.",
@@ -23523,9 +23548,9 @@ Wykuj.registerModule({
       a: ["dylematy moralne, np. Heinz", "liczy się uzasadnienie, nie decyzja", "trzy poziomy po dwa stadia", "stała kolejność stadiów"],
       o: ["liczy się decyzja: kraść czy nie", "cztery poziomy po trzy stadia"],
       w: ["Uzasadnienie.", "3 × 2."], x: "Plus nazwy poziomów i krytyka Gilligan." },
-    { u: "opis-os", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Kohlbergu.",
-      a: ["Kohlberg dawał chłopcom dylematy moralne, np. czy Heinz może ukraść lek dla umierającej żony.", "Oceniał nie decyzję, tylko jej uzasadnienie.", "Poziom przedmoralny to kara (1) i własny interes (2); konwencjonalny to aprobata innych (3) oraz prawo i porządek (4).", "Poziom zasad przyjętych przez siebie to umowa społeczna (5) i uniwersalne zasady etyczne (6); stadia idą w stałej kolejności."],
-      x: "Metoda → kryterium → poziomy 1–2 → poziom 3." },
+    { u: "opis-os", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: Kohlberg oceniał nie samą decyzję w dylemacie, tylko jej ___.",
+      a: ["uzasadnienie", "szybkość", "zgodność z prawem", "skutki"],
+      w: ["Nie.", "Nie.", "Nie."], x: "Ta sama decyzja może wynikać z różnych stadiów." },
     { u: "opis-os", t: "recall", q: "Własnymi słowami: opisz teorię Kohlberga (dylematy, poziomy, stadia).",
       keys: [["dylematy / Heinz", "dylemat", "heinz"], ["uzasadnienie", "uzasadn", "dlaczego"], ["poziom przedmoralny", "przedmoral", "kar"], ["poziom konwencjonalny", "konwencjon", "prawo", "aprob"], ["poziom zasad / uniwersalne", "zasad", "uniwersal", "sumien", "umow"], ["sześć stadiów / stała kolejność", "sześć", "6", "kolejno", "stadi"]],
       model: "Kohlberg dawał chłopcom dylematy moralne (Heinz kradnie lek dla żony) i oceniał uzasadnienie, a nie decyzję. Wyróżnił trzy poziomy po dwa stadia: przedmoralny (1. unikanie kary, 2. własny interes), konwencjonalny (3. aprobata innych, 4. prawo i porządek) oraz zasad przyjętych przez siebie (5. umowa społeczna, 6. uniwersalne zasady sumienia). Stadia idą w stałej kolejności, nie można żadnego pominąć.",
@@ -23535,9 +23560,9 @@ Wykuj.registerModule({
       a: ["typ A: rywalizacja, pośpiech, ambicja, terminy", "typ B: spokój, brak presji czasu", "grupy podobne pod względem diety i nawyków", "typ A: więcej chorób wieńcowych (28% vs 4%)"],
       o: ["typ A jadł znacznie więcej tłuszczu", "typ B częściej chorował na serce"],
       w: ["Dieta podobna.", "Odwrotnie."], x: "Plus: początek psychologii zdrowia." },
-    { u: "opis-os", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o typie A i B.",
-      a: ["Kardiolodzy Friedman i Rosenman opisali wzór zachowania A: rywalizację, pośpiech, ambicję i wiele terminów naraz.", "Wzór B to jego przeciwieństwo: spokój i brak presji czasu.", "Porównali po 83 mężczyzn z każdej grupy, którzy jedli i pracowali podobnie.", "W grupie A chorobę wieńcową miało 28% badanych, a w grupie B 4%, co dało początek psychologii zdrowia."],
-      x: "Typ A → typ B → metoda → wynik." },
+    { u: "opis-os", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: W grupie A chorobę wieńcową miało 28% mężczyzn, a w grupie B ___.",
+      a: ["4%", "28%", "50%", "15%"],
+      w: ["To grupa A.", "Nie.", "Nie."], x: "Mimo podobnej diety i nawyków." },
     { u: "opis-os", t: "recall", q: "Własnymi słowami: opisz badanie Friedmana i Rosenmana nad typem A i B.",
       keys: [["typ A: rywalizacja / pośpiech", "rywaliz", "pośpie", "spiesz", "ambic", "termin"], ["typ B: spokój", "typ b", "spok", "relaks"], ["kardiolodzy", "kardiolo", "lekarz"], ["podobna dieta / nawyki", "diet", "jedli", "podobn"], ["choroba wieńcowa / serce", "wieńcow", "serc", "zawał"], ["28% vs 4%", "28", "4%"]],
       model: "Kardiolodzy Friedman i Rosenman opisali wzór zachowania A: rywalizacja, pośpiech, ambicja, wiele zadań z terminami. Wzór B to spokój i brak presji czasu. Porównali po 83 mężczyzn z każdej grupy; jedli, pracowali i ćwiczyli podobnie, ale w grupie A chorobę wieńcową miało 28%, a w grupie B 4%. Badanie dało początek psychologii zdrowia.",
@@ -23547,9 +23572,9 @@ Wykuj.registerModule({
       a: ["kolektywizm: cele grupy własnej ponad celami jednostki", "indywidualizm: poleganie na sobie, rywalizacja", "przykłady krajów (USA vs Japonia, Puerto Rico)", "kolektywizm: więcej wsparcia, mniej samotności"],
       o: ["kolektywizm: wiele luźnych grup", "kultury to dwie ostre kategorie bez stopni"],
       w: ["To indywidualizm.", "To kontinuum."], x: "Plus: zdrowie (zawały)." },
-    { u: "opis-os", t: "order", q: "Kolejność: ułóż zdania odpowiedzi o Triandisie.",
-      a: ["W kulturach kolektywistycznych potrzeby jednostki są podporządkowane grupie własnej, np. rodzinie.", "W kulturach indywidualistycznych liczą się poleganie na sobie, rywalizacja i niezależność.", "Indywidualistyczne są np. USA i Kanada, a kolektywistyczne np. Japonia i Puerto Rico.", "Kolektywizm wiąże się z większym wsparciem społecznym i mniejszą samotnością; to kontinuum, a nie dwie szuflady."],
-      x: "Kolektywizm → indywidualizm → przykłady → wyniki." },
+    { u: "opis-os", t: "cloze", q: "Uzupełnij zdanie odpowiedzi: W kulturach kolektywistycznych cele jednostki są podporządkowane ___.",
+      a: ["grupie własnej", "państwu", "własnym ambicjom", "rywalizacji"],
+      w: ["To nie definicja psychologiczna.", "To indywidualizm.", "To indywidualizm."], x: "Np. Japonia, Puerto Rico." },
     { u: "opis-os", t: "recall", q: "Własnymi słowami: czym różnią się kultury indywidualistyczne i kolektywistyczne według Triandisa?",
       keys: [["kolektywizm: grupa ważniejsza", "grup", "rodzin", "wspólnot"], ["indywidualizm: jednostka / poleganie na sobie", "polegani", "na sobie", "niezależ", "jednostk"], ["rywalizacja", "rywaliz"], ["przykłady krajów", "usa", "stany", "japon", "portory", "puerto", "kanad"], ["wsparcie / samotność", "wsparc", "samotn"], ["kontinuum", "kontinu", "stopni", "bardziej"]],
       model: "W kulturach kolektywistycznych (np. Japonia, Puerto Rico) cele jednostki są podporządkowane grupie własnej: rodzinie, firmie, krajowi; liczą się harmonia i lojalność. W indywidualistycznych (USA, Kanada, Australia) liczą się poleganie na sobie, rywalizacja i dystans wobec grupy. Kolektywizm wiąże się z większym wsparciem społecznym i mniejszą samotnością. Triandis traktuje to jako kontinuum.",
@@ -23913,10 +23938,10 @@ Wykuj.registerModule({
     { id: "otw1", title: "Z pamięci: Gestalt, oko, siatkówka", sub: "Wpisz brakujące słowo, bez podpowiedzi z listy", icon: "pencil", seq: true, size: 11,
       teach: "<p>Teraz bez wyboru odpowiedzi: <b>wpisujesz słowo sam</b>. Masz podpowiedź pierwszej litery i liczby liter. Drobne literówki są w porządku.</p>" },
     { id: "otw2", title: "Z pamięci: barwy, szlaki, V1, zmysły", sub: "Wpisz brakujące słowo", icon: "pencil", seq: true, size: 11 },
-    { id: "opis1", title: "Odpowiedź krok po kroku: wzrok", sub: "Siatkówka, czopki i pręciki, teorie barw", icon: "chat", seq: true, size: 9,
+    { id: "opis1", practice: true, title: "Odpowiedź krok po kroku: wzrok", sub: "Siatkówka, czopki i pręciki, teorie barw", icon: "chat", seq: true, size: 9,
       teach: "<p>Każde pytanie opisowe przechodzisz w trzech krokach:</p><ol><li><b>Szkielet</b>: zaznacz, co należy do odpowiedzi.</li><li><b>Kolejność</b>: ułóż zdania odpowiedzi.</li><li><b>Własnymi słowami</b>: napisz całość. Aplikacja pokaże, które elementy padły, a których zabrakło.</li></ol><p>Pisz krótko, w punktach albo zdaniach, jak na kolokwium.</p>" },
-    { id: "opis2", title: "Odpowiedź krok po kroku: mózg", sub: "Droga wzrokowa, DF, Hubel i Wiesel", icon: "chat", seq: true, size: 9 },
-    { id: "opis3", title: "Odpowiedź krok po kroku: Gestalt i zmysły", sub: "Prawa Gestalt, węch, smak", icon: "chat", seq: true, size: 9 },
+    { id: "opis2", practice: true, title: "Odpowiedź krok po kroku: mózg", sub: "Droga wzrokowa, DF, Hubel i Wiesel", icon: "chat", seq: true, size: 9 },
+    { id: "opis3", practice: true, title: "Odpowiedź krok po kroku: Gestalt i zmysły", sub: "Prawa Gestalt, węch, smak", icon: "chat", seq: true, size: 9 },
     { id: "boss", title: "Kolokwium próbne", sub: "15 pytań ze wszystkich lekcji", icon: "crown", boss: true }
   ],
 
@@ -25071,31 +25096,22 @@ Wykuj.registerModule({
     {"u": "otw2", "t": "type", "q": "W modelu OTG Elsberga litera T oznacza nerw ___.", "a": ["trójdzielny", "trojdzielny"], "x": "O węchowy, T trójdzielny, G smakowy."},
     {"u": "otw2", "t": "type", "q": "Słodki i umami odbierają receptory z genów TAS1R, a słony i kwaśny kanały ___.", "a": ["jonowe"], "x": "Na⁺ i H⁺."},
     {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz komórki siatkówki”?", "a": ["horyzontalne: hamowanie oboczne, kontrast", "dwubiegunowe: ON i OFF", "amakrynowe: tylko dendryty, sygnał w obie strony", "zwojowe: aksony tworzą nerw wzrokowy"], "o": ["parasolowe: leżą w korze V1", "horyzontalne: wytwarzają barwnik wzrokowy"], "w": ["Parasolowe to komórki zwojowe siatkówki.", "Barwnik jest w fotoreceptorach."], "x": "Pięć typów: fotoreceptory, H, B, A, G."},
-    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o komórkach siatkówki.", "a": ["Fotoreceptory zamieniają światło na impuls nerwowy (transdukcja).", "Komórki horyzontalne odpowiadają za hamowanie oboczne, krawędzie i kontrast.", "Komórki dwubiegunowe dzielą się na ON i OFF.", "Komórki amakrynowe łączą B i G; mają tylko dendryty, więc przesyłają sygnał w obie strony.", "Komórki zwojowe tworzą aksonami nerw wzrokowy."], "x": "Kolejność według drogi sygnału."},
     {"u": "opis1", "t": "recall", "q": "Własnymi słowami: opisz komórki siatkówki i hamowanie oboczne.", "keys": [["fotoreceptory / transdukcja", "fotorecept", "transdukc", "czopk", "precik"], ["horyzontalne", "horyzont"], ["hamowanie oboczne", "oboczn"], ["kontrast / krawędzie", "kontrast", "krawedz"], ["dwubiegunowe ON i OFF", "dwubiegun", " on "], ["amakrynowe", "amakryn"], ["tylko dendryty, w obie strony", "dendryt", "obie strony"], ["zwojowe tworzą nerw wzrokowy", "zwojow"]], "model": "Fotoreceptory zamieniają światło na impuls. Horyzontalne odpowiadają za hamowanie oboczne (pobudzony obszar hamuje sąsiednie), czyli kontrast i krawędzie. Dwubiegunowe są ON i OFF. Amakrynowe łączą dwubiegunowe ze zwojowymi i mają tylko dendryty, więc przesyłają sygnał w obie strony. Zwojowe tworzą nerw wzrokowy.", "x": "Tezy pkt 15–16."},
     {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Porównaj czopki i pręciki”?", "a": ["czopki: barwy, ostrość, dzień, dołek", "pręciki: ciemność, obwód, odcienie szarości", "czopki S, M i L", "widzenie fotopowe, skotopowe, mezopowe"], "o": ["pręciki: najwięcej w dołku", "czopki: ok. 120 mln"], "w": ["W dołku są same czopki.", "120 mln to pręciki; czopków 4–6 mln."], "x": "Plus efekt Purkinjego."},
-    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o czopkach i pręcikach.", "a": ["Czopki (4–6 mln) odpowiadają za barwy i ostre widzenie centralne w dzień.", "Są trzy typy czopków: S (ok. 420 nm), M (ok. 530 nm) i L (ok. 560 nm).", "Pręciki (ok. 120 mln) leżą na obwodzie i działają w słabym świetle, w odcieniach szarości.", "Widzenie fotopowe opiera się na czopkach, skotopowe na pręcikach, a mezopowe na obu.", "O zmierzchu czerwień ciemnieje: to efekt Purkinjego."], "x": "Od czopków, przez pręciki, do rodzajów widzenia."},
     {"u": "opis1", "t": "recall", "q": "Własnymi słowami: porównaj czopki i pręciki oraz rodzaje widzenia.", "keys": [["czopki: barwy / ostrość", "barw", "ostr"], ["czopki w dołku / centralnie", "dolk", "dolek", "central", "plamk"], ["typy S, M, L", "s m l", "sml", "krotkofal", " s "], ["pręciki: ciemność / słabe światło", "ciemn", "slab", "noc"], ["pręciki na obwodzie", "obwod", "peryfer"], ["fotopowe", "fotopow"], ["skotopowe", "skotopow"], ["mezopowe / zmierzch", "mezopow", "zmierzch"]], "model": "Czopki (4–6 mln) dają barwy i ostre widzenie centralne, najwięcej w dołku; typy S, M, L. Pręciki (120 mln) leżą na obwodzie, działają w ciemności, widzą w szarości. Widzenie fotopowe (dzień, czopki), skotopowe (noc, pręciki), mezopowe (zmierzch, oba). Efekt Purkinjego: o zmierzchu czerwień ciemnieje.", "x": "Tezy pkt 11–12."},
     {"u": "opis1", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Porównaj teorie widzenia barw”?", "a": ["Young i Helmholtz: trzy typy czopków", "Hering: pary przeciwstawne", "Hering wyjaśnia powidoki", "Müller łączy obie teorie"], "o": ["Hering: trzy typy czopków", "Müller: tablice do badania daltonizmu"], "w": ["To Young i Helmholtz.", "To Ishihara."], "x": "Dwuetapowe widzenie barw."},
-    {"u": "opis1", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o teoriach barw.", "a": ["Teoria trichromatyczna Younga i Helmholtza: barwa to proporcja pobudzeń czopków S, M i L.", "Teoria Heringa: barwy działają w parach czerwony–zielony, żółty–niebieski, biały–czarny.", "Hering wyjaśnia powidoki, których nie tłumaczy teoria trichromatyczna.", "Müller połączył obie: siatkówka działa trichromatycznie, komórki zwojowe i LGN według Heringa, a dalej działa kora."], "x": "Od Helmholtza do Müllera."},
     {"u": "opis1", "t": "recall", "q": "Własnymi słowami: porównaj teorie widzenia barw.", "keys": [["Young i Helmholtz", "helmholtz", "young"], ["trzy typy czopków / S, M, L", "trzy", "czopk"], ["Hering", "hering"], ["pary przeciwstawne", "przeciw", "par"], ["powidoki", "powidok"], ["Müller łączy obie", "muller", "polacz", "laczy"], ["siatkówka vs dalsze etapy", "siatkow", "lgn", "zwojow"]], "model": "Young i Helmholtz: barwa to proporcja pobudzeń trzech czopków (S, M, L). Hering: pary przeciwstawne (czerwony–zielony, żółty–niebieski, biały–czarny); wyjaśnia powidoki. Müller połączył obie: siatkówka – trichromatycznie, komórki zwojowe i LGN – według Heringa, trzecia sfera to kora (V1, V2, V4).", "x": "Tezy pkt 19."},
     {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz drogę informacji wzrokowej”?", "a": ["nerw wzrokowy i skrzyżowanie wzrokowe", "pasmo wzrokowe i LGN", "promienistość wzrokowa i V1", "lewe pole widzenia trafia do prawej V1"], "o": ["LGN leży w płacie potylicznym", "każde oko trafia tylko do swojej półkuli"], "w": ["LGN jest we wzgórzu.", "Liczy się pole widzenia, nie oko."], "x": "Tezy pkt 26–27."},
-    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż etapy drogi wzrokowej.", "a": ["Siatkówka", "Nerw wzrokowy", "Skrzyżowanie wzrokowe", "Pasmo wzrokowe", "LGN", "Promienistość wzrokowa", "V1"], "x": "Potem szlak brzuszny i grzbietowy."},
     {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz drogę informacji wzrokowej i skrzyżowanie wzrokowe.", "keys": [["siatkówka", "siatkow"], ["nerw wzrokowy", "nerw"], ["skrzyżowanie wzrokowe", "skrzyzow"], ["pasmo wzrokowe", "pasmo"], ["LGN / ciało kolankowate", "lgn", "kolankow"], ["promienistość", "promienist"], ["V1", "v1", "kora wzrok"], ["lewe pole → prawa półkula", "praw"]], "model": "Siatkówka → nerw wzrokowy → skrzyżowanie wzrokowe → pasmo wzrokowe → LGN (wzgórze) → promienistość wzrokowa → V1. Na skrzyżowaniu część włókien przechodzi na drugą stronę, więc lewa połowa pola widzenia obu oczu trafia do prawej V1, a prawa do lewej.", "x": "Tezy pkt 26–27."},
     {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz przypadek pacjentki DF”?", "a": ["zatrucie tlenkiem węgla", "uszkodzony szlak brzuszny, sprawny grzbietowy", "nie określiła kąta szczeliny, ale włożyła kartę", "sięgając, dopasowywała rozstaw palców do klocka"], "o": ["uszkodzony szlak grzbietowy", "nie potrafiła chwycić przedmiotów"], "w": ["Odwrotnie: grzbietowy był sprawny.", "Chwytała bezbłędnie."], "x": "Wniosek: percepcja i działanie to osobne szlaki."},
-    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o DF.", "a": ["DF uległa zatruciu tlenkiem węgla i rozwinęła się u niej agnozja wzrokowa.", "Uszkodzony był szlak brzuszny, a grzbietowy pozostał sprawny.", "Nie potrafiła określić kąta szczeliny, ale poprawnie wkładała w nią kartę.", "Pokazując szerokość klocka palcami, zgadywała, a sięgając po niego, dopasowywała rozstaw palców.", "Wniosek: rozpoznawanie (brzuszny) i kontrola działania (grzbietowy) to osobne szlaki."], "x": "Przyczyna → uszkodzenie → badania → wniosek."},
     {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz przypadek pacjentki DF (co się stało, jak ją badano, wnioski).", "keys": [["tlenek węgla / czad", "tlen", "czad"], ["agnozja wzrokowa", "agnoz"], ["uszkodzony szlak brzuszny", "brzuszn"], ["sprawny szlak grzbietowy", "grzbietow"], ["zadanie ze szczeliną", "szczelin"], ["zadanie z klockiem / chwyt", "klock", "chwyt", "palc"], ["wniosek: percepcja vs działanie", "percepc", "dzialan", "osobn"]], "model": "DF po zatruciu tlenkiem węgla miała agnozję wzrokową: uszkodzony szlak brzuszny, sprawny grzbietowy. Nie potrafiła określić kąta szczeliny, ale wkładała w nią kartę. Pokazując palcami szerokość klocka, zgadywała, a sięgając po niego, dopasowywała rozstaw palców. Wniosek: percepcja i kontrola działania to osobne szlaki (Goodale i Milner).", "x": "Tezy pkt 28."},
     {"u": "opis2", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Opisz eksperyment Hubla i Wiesla”?", "a": ["kot w znieczuleniu, mikroelektroda w V1", "plamki światła nie dawały reakcji", "cień krawędzi przezrocza pobudził neuron", "komórki proste, złożone i hiperzłożone"], "o": ["badali makaki radioaktywną glukozą", "neurony reagowały najsilniej na plamki światła"], "w": ["To Tootell.", "Plamki nie dawały reakcji."], "x": "Nobel 1981."},
-    {"u": "opis2", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o Hublu i Wieslu.", "a": ["Kotu w znieczuleniu wprowadzono mikroelektrodę do kory V1.", "Oświetlanie siatkówki plamkami światła nie dawało reakcji.", "Gdy pojawił się cień krawędzi przezrocza, neuron zaczął silnie reagować.", "Neurony V1 są wybiórcze względem orientacji krawędzi.", "Wyróżnili komórki proste, złożone i hiperzłożone, a V1 opisali jako hiperkolumny."], "x": "Metoda → przełom → wnioski."},
     {"u": "opis2", "t": "recall", "q": "Własnymi słowami: opisz eksperyment Hubla i Wiesla i jego wnioski.", "keys": [["kot", "kot"], ["mikroelektroda w V1", "elektrod"], ["plamki światła bez reakcji", "plamk"], ["krawędź / cień przezrocza", "krawedz", "cien"], ["orientacja / nachylenie", "orientac", "nachyl", "kat"], ["komórki proste", "prost"], ["złożone i hiperzłożone", "zlozon"], ["hiperkolumna / kolumny", "kolumn"]], "model": "Kot w znieczuleniu, mikroelektroda w V1. Plamki światła nie dawały reakcji; przełom dał cień krawędzi przezrocza. Neurony V1 reagują na krawędź o określonej orientacji. Komórki proste (orientacja + miejsce), złożone (kąt gdziekolwiek, ruch), hiperzłożone (długość, narożniki). Hiperkolumna: kolumny orientacji, dominacji ocznej i plamki. Nobel 1981.", "x": "Tezy V1 pkt 6–8."},
     {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Omów psychologię postaci”?", "a": ["Wertheimer, Köhler, Koffka", "całość jest czymś innym niż suma części", "figura i tło", "prawa: bliskość, podobieństwo, domykanie…"], "o": ["twórca: Wilhelm Wundt", "tło ma wyraźny kształt"], "w": ["Wundt to strukturalizm.", "Tło jest bezkształtne."], "x": "Tezy pkt 2–3."},
-    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o psychologii postaci.", "a": ["Twórcami psychologii postaci są Wertheimer, Köhler i Koffka.", "Motto: całość jest czymś innym niż suma części, wbrew atomizmowi.", "Pole percepcyjne to wszystkie dostępne w danej chwili dane zmysłowe.", "Figura ma kształt i wysuwa się do przodu, tło jest bezkształtne, a podział zależy od obserwatora.", "Prawa: bliskość, podobieństwo, domykanie, dobra figura, dobra kontynuacja, wspólna droga."], "x": "Twórcy → motto → pojęcia → prawa."},
     {"u": "opis3", "t": "recall", "q": "Własnymi słowami: omów psychologię postaci (twórcy, motto, pole, figura i tło, prawa).", "keys": [["Wertheimer, Köhler, Koffka", "wertheimer", "kohler", "koffk"], ["całość ≠ suma części", "calosc", "sum"], ["pole percepcyjne", "pole"], ["figura i tło", "figur"], ["bliskość", "bliskos"], ["podobieństwo", "podobienst"], ["domykanie", "domyk"], ["wspólna droga / dobra figura / kontynuacja", "wspoln", "kontynuac", "dobra"]], "model": "Twórcy: Wertheimer, Köhler, Koffka. Motto: całość jest czymś innym niż suma części. Pole percepcyjne: wszystkie dostępne dane zmysłowe. Figura: kształt, z przodu; tło: bezkształtne; podział zależy od obserwatora. Prawa: bliskość, podobieństwo, domykanie, dobra figura, dobra kontynuacja, wspólna droga.", "x": "Tezy pkt 2–3."},
     {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Omów węch: OTG, orto i retro, efekt Prousta”?", "a": ["O – węchowy, T – trójdzielny, G – smakowy", "ortonosowy: nosem z otoczenia", "retronosowy: z ust przez gardło do nosa", "Proust: zapach przywołuje żywe wspomnienie"], "o": ["retronosowy: nosem z otoczenia", "T – komponent termiczny"], "w": ["To ortonosowy.", "T to nerw trójdzielny."], "x": "Zagadnienia 1–3 z ogłoszenia."},
-    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o węchu.", "a": ["Elsberg wyróżnił w zapachach trzy komponenty: O (węchowy), T (nerw trójdzielny) i G (smakowy).", "Węch ortonosowy to zapach wąchany nosem z otoczenia.", "Węch retronosowy to aromat z jamy ustnej, który przez gardło dociera do nosa podczas jedzenia.", "Efekt Prousta: zapach lub smak przywołuje żywe wspomnienie z emocjami.", "Dzieje się tak, bo droga węchowa łączy się z ciałem migdałowatym i hipokampem."], "x": "OTG → orto i retro → Proust."},
     {"u": "opis3", "t": "recall", "q": "Własnymi słowami: omów model OTG Elsberga, węch orto- i retronosowy oraz efekt Prousta.", "keys": [["O – komponent węchowy", "wech"], ["T – nerw trójdzielny", "trojdziel"], ["G – komponent smakowy", "smak"], ["ortonosowy: z otoczenia", "orto"], ["retronosowy: z ust przez gardło", "retro", "gardl"], ["Proust: wspomnienie", "proust", "wspomni"], ["emocje / pamięć (migdał, hipokamp)", "emoc", "hipokamp", "migdal", "pamiec"]], "model": "OTG Elsberga: O – właściwy zapach, T – podrażnienie nerwu trójdzielnego (pieczenie, chłód), G – smak. Ortonosowy: nosem z otoczenia; retronosowy: aromat z jamy ustnej przez gardło do nosa podczas jedzenia. Efekt Prousta: zapach przywołuje żywe wspomnienie z emocjami, bo droga węchowa łączy się z ciałem migdałowatym i hipokampem.", "x": "Zagadnienia 1–3 z ogłoszenia."},
     {"u": "opis3", "t": "multi", "q": "Szkielet: co należy do odpowiedzi „Które smaki są uwarunkowane genetycznie, a które dotyczą kanałów jonowych? Jakie mają funkcje?”", "a": ["słodki i umami: geny TAS1R", "słony i kwaśny: kanały jonowe", "słodki – energia, umami – białko", "gorzki – ostrzeżenie przed trucizną"], "o": ["słony i kwaśny: geny TAS1R", "kwaśny – sygnał energii"], "w": ["Słony i kwaśny to kanały jonowe.", "Kwaśny ostrzega przed zepsutym."], "x": "Zagadnienia 4–5 z ogłoszenia."},
-    {"u": "opis3", "t": "order", "q": "Kolejność: ułóż zdania odpowiedzi o smakach.", "a": ["Słodki (TAS1R2 + TAS1R3) i umami (TAS1R1 + TAS1R3) odbierają receptory z genów TAS1R.", "Słony (jony sodu) i kwaśny (jony wodoru) działają przez kanały jonowe.", "Słodki sygnalizuje energię, a umami białko.", "Słony reguluje gospodarkę wodno-elektrolitową, a kwaśny ostrzega przed zepsutym jedzeniem.", "Gorzki ostrzega przed truciznami i ma najniższy próg."], "x": "Mechanizm → funkcje."},
     {"u": "opis3", "t": "recall", "q": "Własnymi słowami: które smaki są uwarunkowane genetycznie, które dotyczą kanałów jonowych i jakie mają funkcje?", "keys": [["słodki i umami – geny TAS1R", "tas1r", "gen"], ["słony i kwaśny – kanały jonowe", "kanal", "jonow"], ["słodki – energia", "energ"], ["umami – białko", "bialk"], ["słony – elektrolity / sód", "elektrolit", "sod", "wodn"], ["kwaśny – zepsute / niedojrzałe", "zepsut", "niedojrz"], ["gorzki – trucizny", "trucizn", "toksy"]], "model": "Słodki (TAS1R2 + TAS1R3) i umami (TAS1R1 + TAS1R3): receptory z genów TAS1R. Słony (Na⁺) i kwaśny (H⁺): kanały jonowe. Funkcje: słodki – energia, umami – białko, słony – gospodarka wodno-elektrolitowa, kwaśny – ostrzeżenie przed zepsutym, gorzki – ostrzeżenie przed trucizną (najniższy próg).", "x": "Zagadnienia 4–5 z ogłoszenia."},
 
     /* ---------- mix ---------- */
@@ -29704,7 +29720,7 @@ Wykuj.registerModule((function () {
       mod: m,
       unit: u,
       items: items,
-      hearts: 3,
+      hearts: u.practice ? null : 3,
       onExit: function () {
         Store.save();
         W.back();

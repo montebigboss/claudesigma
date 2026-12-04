@@ -4820,3 +4820,26 @@ a.pg-off {
 .reading.zaj aside.extra::before {
   content: "★ spoza materiałów z zajęć";
 }
+
+/* Odpowiedź własnymi słowami bez pełnego kompletu: trening, nie błąd. */
+.l-foot.soft {
+  background: var(--accent-soft);
+  border-top-color: transparent;
+}
+.l-foot.soft .fb-h {
+  color: var(--ink-2, inherit);
+}
+/* Lista elementów po sprawdzeniu nie chowa się pod stopką z wzorem. */
+.recall .rc-list:not([hidden]) {
+  margin-bottom: 45vh;
+}
+.rc-plan {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.recall .rc-list:not([hidden]) ~ .rc-plan,
+.recall.done .rc-plan {
+  display: none;
+}

@@ -464,7 +464,7 @@
       mod: m,
       unit: u,
       items: items,
-      hearts: 3,
+      hearts: u.practice ? null : 3,
       onExit: function () {
         Store.save();
         W.back();
