@@ -50,6 +50,7 @@ Każdy przedmiot ma własny kolor i ikonę. Ekran startowy ma dwie zakładki:
 | mgr Natalia Wójcicka (Podstawy psychologii i historii myśli psychologicznej) | Zajęcia i lektury | Zajęcia 1: Jak bada się psychologię · Zajęcia 2: Uczenie się i warunkowanie (+ Hock, rozdz. 3) · Zajęcia 3: Procesy poznawcze i inteligencja (+ Hock, rozdz. 4) · Zajęcia 4: Spostrzeganie i świadomość (na razie sama lektura: Hock, rozdz. 2) · Zajęcia 5: Emocje i motywacja (na razie sama lektura: Hock, rozdz. 6) · Kolokwia: Kolokwium 1 – wszystkie tezy (powtórka działów 1–4 i 6, Hock rozdz. 5 i 7 od zera) |
 | Lektorat: język angielski (English for Psychology) | Kolokwia | Kolokwium 1: słownictwo, szkoły psychologii, Freud, układ nerwowy, mózg, word formation, TED „Brain control”, continuous infinitive |
 | Bartłomiej Dec (Procesy poznawcze: percepcja i uwaga, ćwiczenia) | Kolokwia | Kolokwium 1: Gestalt, głębia, oko, siatkówka, barwy, szlaki, kora V1, multisensoryka, węch i smak |
+| Logika – ćwiczenia (konspekt A. Lekka-Kowalik) | Kolokwia | Kolokwium: cały konspekt – semiotyka, funkcje języka, zdania, kwadrat logiczny i przekształcenia, nazwy i zakresy, funktory i matryce, komunikat i kontekst, definicje, pytania, wnioskowania i błędy, dyskusja, erystyka |
 
 Czytanka to zwykły moduł z `kind: "reading"` i kilkoma dodatkami:
 
